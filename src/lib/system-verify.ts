@@ -2,6 +2,7 @@
 import { getDb } from '@/lib/db';
 import { getAnonymousOwnerHashFromRequest } from '@/lib/anonymous-session';
 import { getPaymentProvider } from '@/lib/payments/factory';
+import { hasConfiguredAdminAllowlist } from '@/lib/admin-auth';
 
 /**
  * SystemVerify provides diagnostic checks to verify the health and
@@ -74,7 +75,7 @@ export async function runSystemVerification(request: Request) {
     };
 
     // --- Phase 5: Admin & Support ---
-    const hasAllowlist = Boolean(process.env.ADMIN_IDENTITIES?.trim());
+    const hasAllowlist = hasConfiguredAdminAllowlist();
     const hasCleanupSecret = Boolean(process.env.CLEANUP_SECRET?.trim());
     let ticketCount = 0;
     try {

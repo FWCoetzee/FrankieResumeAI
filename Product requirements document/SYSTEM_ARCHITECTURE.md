@@ -147,7 +147,6 @@ The Firestore collections and TTL approach described in earlier project material
 
 **Contact page (`/contact`):**
 - Identify Franklin Coetzee as the creator and contact owner.
-- Display the public contact email `salazar3593@gmail.com`.
 - Provide clear links or a form for reporting payment, PDF download, AI-generation, rate-limit, and general product errors.
 - Do not require a public user account to submit a contact or error report.
 - Validate and rate-limit submissions to prevent contact-form spam, and provide a useful confirmation or failure message.
