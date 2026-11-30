@@ -16,7 +16,7 @@ Welcome to the FrankieResumeAI PRD! This document is organized into focused sect
 - **Timeline:** 6-month MVP
 - **Developer:** Solo (FWCoetzee) with AI assistance
 - **Creator:** Franklin Coetzee, with AI assistance
-- **Source attribution:** Every newly written source-code file must begin with a comment containing Franklin Coetzee's name, ID number `8510305083081`, email `salazar3593@gmail.com`, and credit for AI assistance.
+- **Source attribution:** Credit Franklin Coetzee and AI assistance without including private account identifiers.
 - **Architecture:** Next.js 15 + Firebase + Genkit with Google Gemini
 - **Hosting:** Netlify only
 - **Access model:** Visitors build with Gemini and preview the resume/CV anonymously without user accounts or subscription sign-up; PDF download requires verified payment.

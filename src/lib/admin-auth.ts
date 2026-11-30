@@ -1,18 +1,22 @@
 // Creator: Franklin Coetzee
 // ID number: 8510305083081
-// Email: salazar3593@gmail.com
 // Built with AI assistance
 
+import { env } from 'node:process';
 import { getAuthenticatedUser } from '@/lib/auth';
 
 function parseAdminAllowlist(): Set<string> {
-  const raw = process.env.ADMIN_IDENTITIES || '';
+  const raw = env.ADMIN_IDENTITIES || '';
   return new Set(
     raw
       .split(',')
       .map((entry) => entry.trim().toLowerCase())
       .filter(Boolean)
   );
+}
+
+export function hasConfiguredAdminAllowlist(): boolean {
+  return parseAdminAllowlist().size > 0;
 }
 
 export async function isAuthorizedAdminRequest(request: Request): Promise<boolean> {

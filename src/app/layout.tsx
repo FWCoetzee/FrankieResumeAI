@@ -48,7 +48,6 @@ const organizationSchema = {
       contactPoint: {
         '@type': 'ContactPoint',
         contactType: 'customer support',
-        email: 'salazar3593@gmail.com',
         url: `${siteUrl}/contact`,
       },
     },

@@ -165,6 +165,7 @@ Before deploying to production on Netlify:
 
 1. Provision production PostgreSQL (`POSTGRES_URL`) and run schema migrations.
 2. Configure production secrets in environment variables: `GEMINI_API_KEY`, `ANONYMOUS_SESSION_SECRET`, `CLEANUP_SECRET`, and `ADMIN_IDENTITIES`.
+   Keep `ADMIN_IDENTITIES` available to the server at runtime. Prefer a Firebase UID that does not appear in public site copy, source comments, or metadata.
 3. Configure payment merchant credentials and webhook secrets for South Africa (`PAYFAST_*`) and International (`PAYPAL_*`, `LEMONSQUEEZY_*`).
 4. Deploy updated `firestore.rules` (`firebase deploy --only firestore:rules`). Note: X.com admin OAuth adapter (`LOGIC_BLUEPRINT_X_AUTH.md`) is explicitly postponed; Google/GitHub Firebase Sign-In handles admin access.
 5. Run final production verification checks against deployed environment variables:
