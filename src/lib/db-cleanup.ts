@@ -1,33 +1,43 @@
+// Creator: Franklin Coetzee
+// ID number: 8510305083081
+// Email: salazar3593@gmail.com
+// Built with AI assistance
 
-import { getDb } from '@/lib/db';
+import type { Pool } from 'pg';
+import { withTransaction } from '@/lib/db';
 
 /**
  * Deletes resumes and their associated versions that have passed their expiry date
  * or have been marked as deleted.
- * 
- * This is designed to be called by a cron job or periodically by the application
- * to ensure that temporary anonymous data does not persist indefinitely.
  */
 export async function cleanupExpiredResumes(): Promise<{ deletedCount: number }> {
-  const db = await getDb();
-  
   try {
-    // We use a transaction to ensure that the cleanup is atomic.
-    // Since resume_versions has ON DELETE CASCADE, deleting from resumes
-    // will automatically clean up the versions.
-    await db.query('BEGIN');
+    const deletedCount = await withTransaction(async (client) => {
+      const result = await client.query(
+        `DELETE FROM public.resumes 
+         WHERE expires_at < NOW() OR is_deleted = true`
+      );
+      return result.rowCount ?? 0;
+    });
 
-    const result = await db.query(
-      `DELETE FROM public.resumes 
-       WHERE expires_at < NOW() OR is_deleted = true`
-    );
-
-    await db.query('COMMIT');
-
-    return { deletedCount: result.rowCount ?? 0 };
+    return { deletedCount };
   } catch (error) {
-    await db.query('ROLLBACK');
     console.error('[Cleanup] Failed to delete expired resumes:', error);
     throw error;
   }
+}
+
+/**
+ * Purges support tickets older than 12 months per the retention specification.
+ */
+export async function deleteExpiredSupportTickets(
+  db: Pick<Pool, 'query'>
+): Promise<number> {
+  const cutoff = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000);
+  const result = await db.query(
+    `DELETE FROM public.support_tickets
+     WHERE created_at < $1`,
+    [cutoff]
+  );
+  return result.rowCount ?? 0;
 }

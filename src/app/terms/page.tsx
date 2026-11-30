@@ -6,6 +6,15 @@
  */
 
 import React from 'react';
+import type { Metadata } from 'next';
+import { createPageMetadata } from '@/lib/seo';
+
+export const metadata: Metadata = createPageMetadata({
+  title: 'Terms of Service — Frankie Resume AI',
+  description:
+    'Review the Terms of Service for Frankie Resume AI, including acceptable use, free previews, and one-time PDF export terms.',
+  path: '/terms',
+});
 
 export default function TermsOfService() {
   return (
@@ -26,7 +35,7 @@ export default function TermsOfService() {
           <h2 className="text-2xl font-semibold mb-3">2. Service Description</h2>
           <p>
             Frankie Resume AI provides an AI-powered tool to help users generate and refine resumes and cover letters. 
-            We provide the tool "as is" without any guarantees of employment outcomes.
+            We provide the tool &quot;as is&quot; without any guarantees of employment outcomes.
           </p>
         </div>
 
@@ -45,12 +54,12 @@ export default function TermsOfService() {
           <h2 className="text-2xl font-semibold mb-3">4. Acceptable Use</h2>
           <p>
             You agree not to use the service for any malicious purposes, including but not limited to:
-            <ul className="list-disc ml-6 space-y-2 mt-2">
-              <li>Attempting to scrape the service or bypass payment gates.</li>
-              <li>Using automated bots to generate mass content.</li>
-              <li>Uploading illegal or harmful content.</li>
-            </ul>
           </p>
+          <ul className="list-disc ml-6 space-y-2 mt-2">
+            <li>Attempting to scrape the service or bypass payment gates.</li>
+            <li>Using automated bots to generate mass content.</li>
+            <li>Uploading illegal or harmful content.</li>
+          </ul>
         </div>
 
         <div>

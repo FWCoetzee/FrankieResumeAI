@@ -1,15 +1,18 @@
 
 import { NextResponse } from 'next/server';
+import { isAuthorizedAdminRequest } from '@/lib/admin-auth';
 import { runSystemVerification } from '@/lib/system-verify';
 
 /**
  * Internal diagnostic endpoint to verify the health and 
  * implementation status of the various project phases.
- * 
- * WARNING: In production, this route should be protected by 
- * admin authentication or removed entirely.
+ * Restricted to allowlisted creator admin identities.
  */
 export async function GET(request: Request) {
+    if (!(await isAuthorizedAdminRequest(request))) {
+        return NextResponse.json({ error: 'Not Found' }, { status: 404 });
+    }
+
     try {
         const verification = await runSystemVerification(request);
         

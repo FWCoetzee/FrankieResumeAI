@@ -264,7 +264,8 @@ export function ResumeForm({ onGenerate, isLoading }: ResumeFormProps) {
       } catch (e) {
         console.error('Autosave to DB failed', e);
       }
-    }
+    },
+    Boolean(currentResume?.resumeId)
   );
   
   // NEW: Visual indicator for autosave status
@@ -278,6 +279,8 @@ export function ResumeForm({ onGenerate, isLoading }: ResumeFormProps) {
     }, 15000); // a subtle blink every 15s to show it's alive
     return () => clearInterval(interval);
   }, []);
+
+  const { reset } = form;
 
   useEffect(() => {
     if (currentResume) {
@@ -309,11 +312,11 @@ export function ResumeForm({ onGenerate, isLoading }: ResumeFormProps) {
                 references: currentResume.sections.references || [],
             }
         };
-        form.reset(formData);
+        reset(formData);
     } else {
-        form.reset(emptyValues);
+        reset(emptyValues);
     }
-  }, [currentResume, form.reset]);
+  }, [currentResume, reset]);
 
   const { fields: expFields, append: appendExp, remove: removeExp } = useFieldArray({ control: form.control, name: "sections.experience" });
   const { fields: eduFields, append: appendEdu, remove: removeEdu } = useFieldArray({ control: form.control, name: "sections.education" });
@@ -325,6 +328,7 @@ export function ResumeForm({ onGenerate, isLoading }: ResumeFormProps) {
   }
   
   const handleClearForm = () => {
+    localStorage.removeItem('anonymousResumeData');
     form.reset(emptyValues);
     setCurrentResume(null);
   }
@@ -415,7 +419,7 @@ export function ResumeForm({ onGenerate, isLoading }: ResumeFormProps) {
                                 {impact.isLowImpact && (
                                     <p className="text-[10px] text-amber-600 font-medium mt-1 flex items-center gap-1">
                                         <Wand2 className="h-3 w-3" /> 
-                                        Tip: Avoid cliches like "{impact.cliches[0]}". Use "Strengthen" to improve impact.
+                                        Tip: Avoid cliches like &quot;{impact.cliches[0]}&quot;. Use &quot;Strengthen&quot; to improve impact.
                                     </p>
                                 )}
                                 <FormMessage />
@@ -458,7 +462,7 @@ export function ResumeForm({ onGenerate, isLoading }: ResumeFormProps) {
                                     {impact.isLowImpact && (
                                         <p className="text-[10px] text-amber-600 font-medium mt-1 flex items-center gap-1">
                                             <Wand2 className="h-3 w-3" /> 
-                                            Tip: We found low-impact phrasing. Try the "Strengthen" mode to focus on results.
+                                            Tip: We found low-impact phrasing. Try the &quot;Strengthen&quot; mode to focus on results.
                                         </p>
                                     )}
                                     <FormDescription>Separate each bullet point with a new line.</FormDescription>

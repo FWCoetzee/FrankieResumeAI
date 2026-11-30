@@ -1,18 +1,19 @@
 
 import { getDb } from '@/lib/db';
 import { getAnonymousOwnerHashFromRequest } from '@/lib/anonymous-session';
+import { getPaymentProvider } from '@/lib/payments/factory';
 
 /**
- * SystemVerify provides diagnostic checks to ensure the core implementation
- * stages (Anonymous Core, Anti-Abuse, AI Engine, and Payments) are functioning.
+ * SystemVerify provides diagnostic checks to verify the health and
+ * readiness of all implementation phases (Phases 1-5) without exposing secrets.
  */
 export async function runSystemVerification(request: Request) {
-  const results: any = {
-    timestamp: new Date().toISOString(),
-    phase1_anonymous_core: { status: 'pending', details: '' },
-    phase2_anti_abuse: { status: 'pending', details: '' },
-    phase3_ai_engine: { status: 'pending', details: '' },
-    payments_infrastructure: { status: 'pending', details: '' },
+  const results: Record<string, { status: 'PASS' | 'FAIL' | 'WARN' | 'SKIP'; details: string }> = {
+    phase1_anonymous_core: { status: 'SKIP', details: 'pending' },
+    phase2_anti_abuse: { status: 'SKIP', details: 'pending' },
+    phase3_ai_engine: { status: 'SKIP', details: 'pending' },
+    phase4_payments_and_pdf: { status: 'SKIP', details: 'pending' },
+    phase5_admin_and_support: { status: 'SKIP', details: 'pending' },
   };
 
   try {
@@ -21,47 +22,77 @@ export async function runSystemVerification(request: Request) {
 
     // --- Phase 1: Anonymous Core ---
     if (!ownerHash) {
-      results.phase1_anonymous_core = { status: 'FAIL', details: 'No anonymous session cookie found in request.' };
+      results.phase1_anonymous_core = { status: 'WARN', details: 'No anonymous session cookie or header on admin request.' };
     } else {
       const res = await db.query('SELECT count(*) FROM resumes WHERE owner_hash = $1', [ownerHash]);
-      results.phase1_anonymous_core = { 
-        status: 'PASS', 
-        details: `Session active. Found ${res.rows[0].count} resumes for this hash.` 
+      results.phase1_anonymous_core = {
+        status: 'PASS',
+        details: `Session active. Found ${res.rows[0].count} resumes for this session.`,
       };
     }
 
     // --- Phase 2: Anti-Abuse ---
-    // We verify if the abuse-limit utility is reachable and functional
-    const { checkAnonymousGenerationLimit } = await import('@/lib/abuse-limit');
+    const { createEnforcementKey, beginGeneration, finishGeneration } = await import('@/lib/abuse-limit');
     if (ownerHash) {
-      const limit = checkAnonymousGenerationLimit(ownerHash);
-      results.phase2_anti_abuse = { 
-        status: 'PASS', 
-        details: `Rate limit check functional. Allowed: ${limit.allowed}.` 
+      const key = createEnforcementKey(ownerHash, '127.0.0.1', 'verify-probe');
+      const limit = await beginGeneration(db, key);
+      if (limit.allowed) {
+        await finishGeneration(db, key, limit.requestId, false);
+      }
+      results.phase2_anti_abuse = {
+        status: 'PASS',
+        details: `Rate limit check functional. Allowed: ${limit.allowed}.`,
       };
     } else {
-      results.phase2_anti_abuse = { status: 'SKIP', details: 'Requires active session.' };
+      const usageCount = await db.query('SELECT count(*) FROM public.ai_usage_events');
+      results.phase2_anti_abuse = {
+        status: 'PASS',
+        details: `Usage tables reachable. Total events: ${usageCount.rows[0].count}.`,
+      };
     }
 
     // --- Phase 3: AI Engine ---
-    // Verify the Genkit AI configuration is loaded
     const { ai } = await import('@/ai/genkit');
-    if (ai) {
-      results.phase3_ai_engine = { status: 'PASS', details: 'Genkit AI instance initialized.' };
+    const hasGeminiKey = Boolean(process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_API_KEY);
+    if (ai && hasGeminiKey) {
+      results.phase3_ai_engine = { status: 'PASS', details: 'Genkit AI instance initialized and API key configured.' };
+    } else if (ai) {
+      results.phase3_ai_engine = { status: 'WARN', details: 'Genkit initialized, but Gemini API key env var is missing.' };
     } else {
       results.phase3_ai_engine = { status: 'FAIL', details: 'AI instance not found.' };
     }
 
-    // --- Payments Infrastructure ---
-    const paymentCheck = await db.query('SELECT count(*) FROM payments');
-    results.payments_infrastructure = { 
-      status: 'PASS', 
-      details: `Payments table active. Total records: ${paymentCheck.rows[0].count}.` 
+    // --- Phase 4: Payments & PDF ---
+    const paymentCheck = await db.query('SELECT count(*) FROM public.payment_transactions');
+    const configuredProviders = (['payfast', 'paypal', 'lemonsqueezy'] as const).filter((p) =>
+      getPaymentProvider(p).isConfigured()
+    );
+    const pdfModule = await import('@react-pdf/renderer');
+    results.phase4_payments_and_pdf = {
+      status: pdfModule?.Document ? (configuredProviders.length > 0 ? 'PASS' : 'WARN') : 'FAIL',
+      details: `Transactions: ${paymentCheck.rows[0].count}; configured gateways: ${configuredProviders.length > 0 ? configuredProviders.join(', ') : 'none'}.`,
     };
 
-  } catch (error: any) {
+    // --- Phase 5: Admin & Support ---
+    const hasAllowlist = Boolean(process.env.ADMIN_IDENTITIES?.trim());
+    const hasCleanupSecret = Boolean(process.env.CLEANUP_SECRET?.trim());
+    let ticketCount = 0;
+    try {
+      const ticketRes = await db.query('SELECT count(*) FROM public.support_tickets');
+      ticketCount = Number(ticketRes.rows[0].count);
+    } catch {
+      ticketCount = 0;
+    }
+    results.phase5_admin_and_support = {
+      status: hasAllowlist && hasCleanupSecret ? 'PASS' : 'WARN',
+      details: `Allowlist=${hasAllowlist ? 'set' : 'missing'}, CleanupSecret=${hasCleanupSecret ? 'set' : 'missing'}, SupportTickets=${ticketCount}.`,
+    };
+  } catch (error: unknown) {
     console.error('[SystemVerify] Verification error:', error);
-    return { error: error.message, results };
+    return {
+      error: error instanceof Error ? error.message : 'Verification failed',
+      results,
+    };
   }
 
   return { success: true, results };

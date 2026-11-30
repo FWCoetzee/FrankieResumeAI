@@ -16,16 +16,17 @@ export class PayFastAdapter implements PaymentProviderAdapter {
   async createCheckout(request: PaymentCheckoutRequest): Promise<PaymentCheckout> {
     if (!this.isConfigured()) throw new PaymentProviderUnavailableError(this.provider);
 
+    const notifyUrl = process.env.PAYFAST_NOTIFY_URL || `${new URL(request.returnUrl).origin}/api/payments/webhooks/payfast`;
     const fields: Record<string, string> = {
       merchant_id: process.env.PAYFAST_MERCHANT_ID!,
       merchant_key: process.env.PAYFAST_MERCHANT_KEY!,
       return_url: request.returnUrl,
       cancel_url: request.cancelUrl,
-      notify_url: process.env.PAYFAST_NOTIFY_URL ?? '',
+      notify_url: notifyUrl,
       name_first: 'Frankie',
       name_last: 'Resume AI',
       email_address: '',
-      m_payment_id: `${request.resumeId}:${request.ownerHash}`,
+      m_payment_id: request.transactionId ?? `${request.resumeId}:${request.ownerHash}`,
       amount: request.amount.toFixed(2),
       item_name: 'Frankie Resume AI PDF export',
     };

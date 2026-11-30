@@ -1,12 +1,6 @@
-contin/**
- * This ruleset is designed for the "AI Resume Builder" application and enforces a strict,
- * user-centric security model. All user-generated content is private.
- *
- * Core Philosophy:
- * - Least Privilege: By default, all access is denied. Rules explicitly grant access.
- * - User Ownership: The primary authorization mechanism is matching the authenticated
- *   user's UID (`request.auth.uid`) with an `ownerId` or document ID.
- * - Nested Data: User-specific data like resumes are stored in subcollections under the user's document.
+/**
+ * This ruleset enforces strict deny-by-default security for Frankie Resume AI.
+ * Anonymous visitor resume workflows run server-side via Postgres and session HMAC verification.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -27,7 +21,7 @@ service cloud.firestore {
     // ## /users Collection
     // ####################
     match /users/{userId} {
-      allow get: if isSignedIn();
+      allow get: if isOwner(userId);
       allow list: if false; // Prevent enumeration of all users.
       
       // A user can create their own profile document.

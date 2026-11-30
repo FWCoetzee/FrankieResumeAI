@@ -112,7 +112,7 @@ export function LandingPage() {
 
                     {/* Announcement Bar */}
                     <div className="w-full bg-primary text-primary-foreground py-3 px-4 text-center text-sm font-medium">
-                        Welcome to Frankie's AI Resume Designer, powered by Google's Gemini, Gemma 4 and more! Enjoy your Job-seeking journey with me Frankie!
+                        Welcome to Frankie&apos;s AI Resume Designer, powered by Google&apos;s Gemini, Gemma 4 and more! Enjoy your Job-seeking journey with me Frankie!
                     </div>
 
             {/* How It Works */}
@@ -144,11 +144,11 @@ export function LandingPage() {
                 <div className="container mx-auto px-4 grid md:grid-cols-2 gap-12 items-center">
                     <div>
                         <h2 className="text-3xl md:text-4xl font-bold">The Unfair Advantage for Your Job Hunt</h2>
-                        <p className="mt-4 text-lg text-muted-foreground">We built the tool we wished we had. It's more than a template—it's your personal career co-pilot.</p>
+                        <p className="mt-4 text-lg text-muted-foreground">We built the tool we wished we had. It&apos;s more than a template—it&apos;s your personal career co-pilot.</p>
                     </div>
                     <ul className="space-y-4">
                         <li className="flex items-start gap-3"><CheckCircle className="h-6 w-6 text-green-500 mt-1 shrink-0" /><div><h4 className="font-semibold">Instant Resume Generation</h4><p className="text-sm text-muted-foreground">Go from draft to distinction in under a minute.</p></div></li>
-                        <li className="flex items-start gap-3"><CheckCircle className="h-6 w-6 text-green-500 mt-1 shrink-0" /><div><h4 className="font-semibold">ATS Optimization</h4><p className="text-sm text-muted-foreground">Our AI knows what recruiters' robots want to see.</p></div></li>
+                        <li className="flex items-start gap-3"><CheckCircle className="h-6 w-6 text-green-500 mt-1 shrink-0" /><div><h4 className="font-semibold">ATS Optimization</h4><p className="text-sm text-muted-foreground">Our AI knows what recruiters&apos; robots want to see.</p></div></li>
                         <li className="flex items-start gap-3"><CheckCircle className="h-6 w-6 text-green-500 mt-1 shrink-0" /><div><h4 className="font-semibold">Job-Tailored Rewrites</h4><p className="text-sm text-muted-foreground">Create focused, job-tailored resume content for each application.</p></div></li>
                         <li className="flex items-start gap-3"><CheckCircle className="h-6 w-6 text-green-500 mt-1 shrink-0" /><div><h4 className="font-semibold">Modern Design Themes</h4><p className="text-sm text-muted-foreground">Choose from a gallery of templates that are professional, not predictable.</p></div></li>
                         <li className="flex items-start gap-3"><CheckCircle className="h-6 w-6 text-green-500 mt-1 shrink-0" /><div><h4 className="font-semibold">Multilingual Export</h4><p className="text-sm text-muted-foreground">Export your resume in all 11 official languages.</p></div></li>
@@ -161,7 +161,7 @@ export function LandingPage() {
             <section className="w-full py-16 md:py-24 bg-primary text-primary-foreground">
                 <div className="container mx-auto px-4 text-center">
                     <h2 className="text-3xl md:text-4xl font-bold">Preview Before You Download</h2>
-                    <p className="mt-4 text-lg text-primary-foreground/80 max-w-2xl mx-auto">Build and preview your resume for free. When you're ready, download your polished PDF for a small one-time fee.</p>
+                    <p className="mt-4 text-lg text-primary-foreground/80 max-w-2xl mx-auto">Build and preview your resume for free. When you&apos;re ready, download your polished PDF for a small one-time fee.</p>
                     <div className="mt-8 flex justify-center gap-6">
                         <Link href="/pricing"><Button variant="secondary" size="lg">View Pricing</Button></Link>
                         <Link href="/editor/new"><Button variant="outline" size="lg" className="bg-transparent text-primary-foreground border-primary-foreground hover:bg-primary-foreground/10">Start Building</Button></Link>
@@ -179,29 +179,7 @@ export function LandingPage() {
                         {testimonials.map((t, i) => (
                             <Card key={i}>
                                 <CardContent className="pt-6">
-                                    <p className="italic">"{t.quote}"</p>
-                                </CardContent>
-                                <CardFooter className="flex flex-col items-start">
-                                    <p className="font-semibold">{t.name}</p>
-                                    <p className="text-sm text-muted-foreground">{t.role}</p>
-                                </CardFooter>
-                            </Card>
-                        ))}
-                     </div>
-                </div>
-             </section>
-
-             {/* Testimonials */}
-             <section className="w-full py-16 md:py-24">
-                <div className="container mx-auto px-4">
-                     <div className="text-center">
-                        <h2 className="text-3xl md:text-4xl font-bold">Loved by Professionals Across South Africa</h2>
-                     </div>
-                     <div className="mt-12 grid lg:grid-cols-3 gap-8">
-                        {testimonials.map((t, i) => (
-                            <Card key={i}>
-                                <CardContent className="pt-6">
-                                    <p className="italic">"{t.quote}"</p>
+                                    <p className="italic">&quot;{t.quote}&quot;</p>
                                 </CardContent>
                                 <CardFooter className="flex flex-col items-start">
                                     <p className="font-semibold">{t.name}</p>
@@ -221,6 +199,8 @@ export function LandingPage() {
                     <Link href="/editor/new"><Button size="lg" className="mt-8 w-full sm:w-auto">Generate Your AI Resume Now</Button></Link>
                 </div>
             </section>
+                </div>
+            </div>
         </div>
     );
 }

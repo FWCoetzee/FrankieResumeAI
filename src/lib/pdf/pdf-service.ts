@@ -5,13 +5,10 @@
  * @credit AI assistance
  */
 
-"use client";
-
-import { renderToStream } from '@react-pdf/renderer';
-import type { PDFDocument } from '@react-pdf/renderer';
+import type { ReactElement } from 'react';
 
 export interface PdfOptions {
-  document: PDFDocument;
+  document: ReactElement<any>;
   fileName?: string;
 }
 

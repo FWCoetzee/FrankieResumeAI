@@ -15,10 +15,12 @@ import { ModernTemplate } from "./templates/modern-template";
 import { MinimalistTemplate } from "./templates/minimalist-template";
 import { CreativeTemplate } from "./templates/creative-template";
 import { LinkedInPreview } from "./linkedin-preview";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { useUserProfile } from "@/hooks/use-user-profile";
 import { AdBanner } from "./ad-banner";
+import { authFetch } from "@/lib/auth-fetch";
 import {
   languageSchema,
   resumeIntentSchema,
@@ -42,7 +44,7 @@ interface ResumePreviewProps {
     suggestions?: string; 
     coverLetter?: string;
     linkedin?: GenerateLinkedInProfileOutput;
-    tailoring?: { requirement: string, implementation: string }[];
+    tailoring?: TailoringAnalysis;
   } | null;
   isLoading: boolean;
   resumeData: ResumeData | null;
@@ -50,6 +52,7 @@ interface ResumePreviewProps {
   onEdit: () => void;
   onGenerate: () => void;
   onAcceptEdit: (fieldPath: string, newValue: string | string[]) => void;
+  onUpdateSetting?: (field: 'language' | 'intent' | 'experienceLevel' | 'style', value: string) => void;
 }
 
 const LoadingSkeleton = () => (
@@ -87,7 +90,7 @@ const Placeholder = () => (
     <div className="text-center text-muted-foreground p-8">
       <FileText className="mx-auto h-12 w-12 mb-4" />
       <h3 className="text-lg font-semibold">Your resume will appear here</h3>
-      <p className="text-sm">Fill out the form and click "Review & Generate" to see the result.</p>
+      <p className="text-sm">Fill out the form and click &quot;Review &amp; Generate&quot; to see the result.</p>
     </div>
   </Card>
 );
@@ -113,7 +116,7 @@ const AiEditorSkeleton = () => (
   </div>
 );
 
-const ReviewScreen = ({ resumeData, onEdit, onGenerate, isLoading, onAcceptEdit }: { resumeData: ResumeData, onEdit: () => void, onGenerate: () => void, isLoading: boolean, onAcceptEdit: (fieldPath: string, newValue: string | string[]) => void }) => {
+const ReviewScreen = ({ resumeData, onEdit, onGenerate, isLoading, onUpdateSetting }: { resumeData: ResumeData, onEdit: () => void, onGenerate: () => void, isLoading: boolean, onUpdateSetting?: (field: 'language' | 'intent' | 'experienceLevel' | 'style', value: string) => void }) => {
   const { title, sections } = resumeData;
 
   return (
@@ -124,7 +127,7 @@ const ReviewScreen = ({ resumeData, onEdit, onGenerate, isLoading, onAcceptEdit 
       </CardHeader>
       <CardContent className="space-y-6 text-sm max-h-[60vh] overflow-y-auto p-6 bg-muted/50 rounded-md border">
         <p className="rounded-md border bg-background px-4 py-3 text-sm text-muted-foreground">
-          To protect the service from abuse by malicious users and automated bots, AI generation is rate-limited. Please submit requests responsibly. If you believe you have been limited in error, report the issue here.
+          To protect the service from abuse by malicious users and automated bots, AI generation is rate-limited. Please submit requests responsibly. If you believe you have been limited in error, <Link href="/contact" className="underline font-medium text-primary">report the issue here</Link>.
         </p>
         
         <div className="text-center mb-6">
@@ -207,7 +210,7 @@ const ReviewScreen = ({ resumeData, onEdit, onGenerate, isLoading, onAcceptEdit 
               <select 
                 className="w-full p-2 text-sm rounded-md border bg-background"
                 value={resumeData?.language || 'English'}
-                onChange={(e) => onAcceptEdit('language', e.target.value)}
+                onChange={(e) => onUpdateSetting?.('language', e.target.value)}
               >
                 {LANGUAGES.map(l => <option key={l} value={l}>{l}</option>)}
               </select>
@@ -217,7 +220,7 @@ const ReviewScreen = ({ resumeData, onEdit, onGenerate, isLoading, onAcceptEdit 
               <select 
                 className="w-full p-2 text-sm rounded-md border bg-background"
                 value={resumeData?.intent || 'Tech (ATS-Optimized)'}
-                onChange={(e) => onAcceptEdit('intent', e.target.value)}
+                onChange={(e) => onUpdateSetting?.('intent', e.target.value)}
               >
                 {INTENTS.map(i => <option key={i} value={i}>{i}</option>)}
               </select>
@@ -227,7 +230,7 @@ const ReviewScreen = ({ resumeData, onEdit, onGenerate, isLoading, onAcceptEdit 
               <select 
                 className="w-full p-2 text-sm rounded-md border bg-background"
                 value={resumeData?.experienceLevel || 'Mid-level'}
-                onChange={(e) => onAcceptEdit('experienceLevel', e.target.value)}
+                onChange={(e) => onUpdateSetting?.('experienceLevel', e.target.value)}
               >
                 {LEVELS.map(l => <option key={l} value={l}>{l}</option>)}
               </select>
@@ -237,7 +240,7 @@ const ReviewScreen = ({ resumeData, onEdit, onGenerate, isLoading, onAcceptEdit 
               <select 
                 className="w-full p-2 text-sm rounded-md border bg-background"
                 value={resumeData?.style || 'Modern'}
-                onChange={(e) => onAcceptEdit('style', e.target.value)}
+                onChange={(e) => onUpdateSetting?.('style', e.target.value)}
               >
                 {STYLES.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
@@ -295,7 +298,7 @@ const CoverLetterContent = ({ content }: { content: string }) => {
   );
 };
 
-const TailoringView = ({ analysis }: { analysis: { requirement: string, implementation: string }[] }) => {
+const TailoringView = ({ analysis }: { analysis: TailoringAnalysis }) => {
   return (
     <div className="space-y-4">
       <div className="text-center mb-6">
@@ -311,11 +314,11 @@ const TailoringView = ({ analysis }: { analysis: { requirement: string, implemen
             <CardContent className="p-4 space-y-2">
               <div className="flex items-start gap-2">
                 <Badge variant="outline" className="shrink-0">Requirement</Badge>
-                <p className="text-sm font-semibold">{point.requirement}</p>
+                <p className="text-sm font-semibold">{point.requirement ?? ''}</p>
               </div>
               <div className="flex items-start gap-2">
                 <Badge variant="secondary" className="shrink-0">Implementation</Badge>
-                <p className="text-sm text-muted-foreground">{point.implementation}</p>
+                <p className="text-sm text-muted-foreground">{point.implementation ?? ''}</p>
               </div>
             </CardContent>
           </Card>
@@ -325,345 +328,96 @@ const TailoringView = ({ analysis }: { analysis: { requirement: string, implemen
   );
 };
 
-export function ResumePreview({ result, isLoading, resumeData, isReviewing, onEdit, onGenerate, onAcceptEdit }: ResumePreviewProps) {
+export function ResumePreview({ result, isLoading, resumeData, isReviewing, onEdit, onGenerate, onAcceptEdit, onUpdateSetting }: ResumePreviewProps) {
   const [activeTab, setActiveTab] = React.useState("preview");
   const [isDownloading, setIsDownloading] = React.useState(false);
   const { toast } = useToast();
   const { profile } = useUserProfile();
 
-  const handleCardCheckout = async () => {
+  const submitCheckout = (body: {
+    alreadyPaid?: boolean;
+    downloadUrl?: string;
+    checkoutUrl?: string;
+    method?: 'GET' | 'POST';
+    fields?: Record<string, string>;
+  }) => {
+    if (body.alreadyPaid && body.downloadUrl) {
+      window.location.assign(body.downloadUrl);
+      return;
+    }
+
+    if (!body.checkoutUrl) {
+      throw new Error('Checkout URL was not returned by the server.');
+    }
+
+    if (body.method === 'POST' && body.fields) {
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = body.checkoutUrl;
+      Object.entries(body.fields).forEach(([key, value]) => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = key;
+        input.value = value;
+        form.appendChild(input);
+      });
+      document.body.appendChild(form);
+      form.submit();
+      return;
+    }
+
+    window.location.assign(body.checkoutUrl);
+  };
+
+  const startPaymentCheckout = async (paymentMethod: 'card' | 'gateway') => {
     if (!resumeData?.resumeId) {
       toast({
         variant: "destructive",
-        title: "Payment unavailable",
-        description: "Save the resume before starting card payment.",
+        title: "Save Required",
+        description: "Please generate or save your resume before starting PDF checkout.",
       });
       return;
     }
 
     setIsDownloading(true);
     try {
-      const response = await fetch('/api/payments/create', {
+      const response = await authFetch('/api/payments/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           resumeId: resumeData.resumeId,
-          paymentMethod: 'card',
+          paymentMethod,
         }),
       });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok || !body.checkoutUrl) {
-        throw new Error(body.error || 'Card checkout could not be started.');
+      if (!response.ok) {
+        throw new Error(body.error || 'Checkout could not be started.');
       }
 
-      window.location.assign(body.checkoutUrl);
+      submitCheckout(body);
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Card checkout failed",
-        description: error instanceof Error ? error.message : 'Please try again.',
+        title: paymentMethod === 'card' ? "Card checkout failed" : "Payment Required",
+        description: error instanceof Error ? error.message : 'Please complete the one-time payment to download your PDF.',
       });
       setIsDownloading(false);
     }
   };
-
-  const handleDownloadPdf = async () => {
-    if (!resumeData?.isPaid) {
-      try {
-        const response = await fetch('/api/payments/checkout', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            resumeId: resumeData?.resumeId,
-            region: 'INT' // In production, this would be dynamic
-          }),
-        });
-
-        if (!response.ok) {
-          throw new Error('Payment session could not be initialized.');
-        }
-
-        const { checkoutUrl } = await response.json();
-        window.location.href = checkoutUrl;
-        return;
-      } catch (error) {
-        toast({
-          variant: "destructive",
-          title: "Payment Required",
-          description: "Please complete the one-time payment to download your PDF.",
-        });
-        return;
-      }
-    }
-
-    // If paid, use the secure server-side export route
-    if (resumeData?.downloadToken) {
-      window.location.href = `/api/resumes/export?token=${resumeData.downloadToken}`;
-      return;
-    }
-
-    // Fallback to the legacy client-side generation if no token is present but marked as paid
-    const elementId = activeTab === 'preview' ? 'resume-content' : 'cover-letter-content';
-    const elementToCapture = document.getElementById(elementId);
-
-    if (!elementToCapture) {
-      toast({
-        variant: "destructive",
-        title: "Download Failed",
-        description: `Could not find the content element with ID: ${elementId}`,
-      });
-      return;
-    }
-
-    setIsDownloading(true);
-    toast({
-      title: "Generating PDF...",
-      description: "Please wait while your document is being prepared.",
-    });
-
-    try {
-      const [{ default: html2canvas }, { default: jsPDF }] = await Promise.all([
-        import('html2canvas'),
-        import('jspdf'),
-      ]);
-      const canvas = await html2canvas(elementToCapture, {
-        scale: 2,
-        useCORS: true,
-        logging: false,
-        height: elementToCapture.scrollHeight,
-        width: elementToCapture.scrollWidth,
-        windowHeight: elementToCapture.scrollHeight,
-        windowWidth: elementToCapture.scrollWidth,
-      });
-
-      // Add watermark if user is on the free plan
-      if (profile && profile.plan === 'free') {
-          const ctx = canvas.getContext('2d');
-          if (ctx) {
-              ctx.save();
-              ctx.globalAlpha = 0.08;
-              ctx.fillStyle = 'black';
-              ctx.font = 'bold 72px Inter, sans-serif';
-              ctx.textAlign = 'center';
-              ctx.translate(canvas.width / 2, canvas.height / 2);
-              ctx.rotate(-0.5); // ~30 degrees
-              ctx.fillText('Created with DeepResumeAI', 0, 0);
-              ctx.restore();
-          }
-      }
-
-      const imgData = canvas.toDataURL('image/png');
-      const pdfWidth = 210; // A4 width in mm
-      const pdfHeight = 297; // A4 height in mm
-      const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
-      const imgProps = pdf.getImageProperties(imgData);
-      const ratio = imgProps.height / imgProps.width;
-      const finalImgWidth = pdfWidth;
-      const finalImgHeight = pdfWidth * ratio;
-      let position = 0;
-      let heightLeft = finalImgHeight;
-
-      pdf.addImage(imgData, 'PNG', 0, position, finalImgWidth, finalImgHeight);
-      heightLeft -= pdfHeight;
-
-      while (heightLeft > 0) {
-        position = heightLeft - finalImgHeight;
-        pdf.addPage();
-        pdf.addImage(imgData, 'PNG', 0, position, finalImgWidth, finalImgHeight);
-        heightLeft -= pdfHeight;
-      }
-      
-      const fileName = activeTab === 'preview' 
-        ? `${resumeData?.title?.replace(/ /g, '_') || 'resume'}.pdf` 
-        : `cover-letter.pdf`;
-      pdf.save(fileName);
-
-    } catch (error) {
-      console.error("PDF Generation Error:", error);
-      toast({
-        variant: "destructive",
-        title: "Download Failed",
-        description: error instanceof Error ? error.message : "An unknown error occurred during PDF generation.",
-      });
-    } finally {
-      setIsDownloading(false);
-    }
-  };
-
-  const wrapperClasses = cn(
-    "transition-all duration-300",
-    "bg-background/60 backdrop-blur-xl border rounded-xl shadow-lg",
-  );
-  
-  if (isLoading) {
-    return <LoadingSkeleton />;
-  }
-
-  if (result && resumeData) {
-    return (
-      <div className="min-h-screen bg-cover bg-center bg-fixed" style={{ backgroundImage: "url('/backgrounds/preview-bg.jpg')" }}>
-        <div className="w-full bg-white/80 backdrop-blur-sm">
-          <div className="flex flex-col items-center">
 
   const handleCardCheckout = async () => {
-    if (!resumeData?.resumeId) {
-      toast({
-        variant: "destructive",
-        title: "Payment unavailable",
-        description: "Save the resume before starting card payment.",
-      });
-      return;
-    }
-
-    setIsDownloading(true);
-    try {
-      const response = await fetch('/api/payments/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          resumeId: resumeData.resumeId,
-          paymentMethod: 'card',
-        }),
-      });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok || !body.checkoutUrl) {
-        throw new Error(body.error || 'Card checkout could not be started.');
-      }
-
-      window.location.assign(body.checkoutUrl);
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Card checkout failed",
-        description: error instanceof Error ? error.message : 'Please try again.',
-      });
-      setIsDownloading(false);
-    }
+    await startPaymentCheckout('card');
   };
 
   const handleDownloadPdf = async () => {
-    if (!resumeData?.isPaid) {
-      try {
-        const response = await fetch('/api/payments/checkout', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            resumeId: resumeData?.resumeId,
-            region: 'INT' // In production, this would be dynamic
-          }),
-        });
-
-        if (!response.ok) {
-          throw new Error('Payment session could not be initialized.');
-        }
-
-        const { checkoutUrl } = await response.json();
-        window.location.href = checkoutUrl;
-        return;
-      } catch (error) {
-        toast({
-          variant: "destructive",
-          title: "Payment Required",
-          description: "Please complete the one-time payment to download your PDF.",
-        });
-        return;
-      }
-    }
-
-    // If paid, use the secure server-side export route
-    if (resumeData?.downloadToken) {
-      window.location.href = `/api/resumes/export?token=${resumeData.downloadToken}`;
+    const downloadToken = (resumeData as { downloadToken?: string } | null)?.downloadToken;
+    if (resumeData?.isPaid && downloadToken) {
+      window.location.assign(`/api/resumes/export?token=${encodeURIComponent(downloadToken)}`);
       return;
     }
 
-    // Fallback to the legacy client-side generation if no token is present but marked as paid
-    const elementId = activeTab === 'preview' ? 'resume-content' : 'cover-letter-content';
-    const elementToCapture = document.getElementById(elementId);
-
-    if (!elementToCapture) {
-      toast({
-        variant: "destructive",
-        title: "Download Failed",
-        description: `Could not find the content element with ID: ${elementId}`,
-      });
-      return;
-    }
-
-    setIsDownloading(true);
-    toast({
-      title: "Generating PDF...",
-      description: "Please wait while your document is being prepared.",
-    });
-
-    try {
-      const [{ default: html2canvas }, { default: jsPDF }] = await Promise.all([
-        import('html2canvas'),
-        import('jspdf'),
-      ]);
-      const canvas = await html2canvas(elementToCapture, {
-        scale: 2,
-        useCORS: true,
-        logging: false,
-        height: elementToCapture.scrollHeight,
-        width: elementToCapture.scrollWidth,
-        windowHeight: elementToCapture.scrollHeight,
-        windowWidth: elementToCapture.scrollWidth,
-      });
-
-      // Add watermark if user is on the free plan
-      if (profile && profile.plan === 'free') {
-          const ctx = canvas.getContext('2d');
-          if (ctx) {
-              ctx.save();
-              ctx.globalAlpha = 0.08;
-              ctx.fillStyle = 'black';
-              ctx.font = 'bold 72px Inter, sans-serif';
-              ctx.textAlign = 'center';
-              ctx.translate(canvas.width / 2, canvas.height / 2);
-              ctx.rotate(-0.5); // ~30 degrees
-              ctx.fillText('Created with DeepResumeAI', 0, 0);
-              ctx.restore();
-          }
-      }
-
-      const imgData = canvas.toDataURL('image/png');
-      const pdfWidth = 210; // A4 width in mm
-      const pdfHeight = 297; // A4 height in mm
-      const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
-      const imgProps = pdf.getImageProperties(imgData);
-      const ratio = imgProps.height / imgProps.width;
-      const finalImgWidth = pdfWidth;
-      const finalImgHeight = pdfWidth * ratio;
-      let position = 0;
-      let heightLeft = finalImgHeight;
-
-      pdf.addImage(imgData, 'PNG', 0, position, finalImgWidth, finalImgHeight);
-      heightLeft -= pdfHeight;
-
-      while (heightLeft > 0) {
-        position = heightLeft - finalImgHeight;
-        pdf.addPage();
-        pdf.addImage(imgData, 'PNG', 0, position, finalImgWidth, finalImgHeight);
-        heightLeft -= pdfHeight;
-      }
-      
-      const fileName = activeTab === 'preview' 
-        ? `${resumeData?.title?.replace(/ /g, '_') || 'resume'}.pdf` 
-        : `cover-letter.pdf`;
-      pdf.save(fileName);
-
-    } catch (error) {
-      console.error("PDF Generation Error:", error);
-      toast({
-        variant: "destructive",
-        title: "Download Failed",
-        description: error instanceof Error ? error.message : "An unknown error occurred during PDF generation.",
-      });
-    } finally {
-      setIsDownloading(false);
-    }
+    await startPaymentCheckout('gateway');
   };
-
 
   const wrapperClasses = cn(
     "transition-all duration-300",
@@ -704,7 +458,7 @@ export function ResumePreview({ result, isLoading, resumeData, isReviewing, onEd
                         <>
                         {profile && profile.plan === 'free' && <AdBanner className="mb-4" />}
                         <p className="mb-4 rounded-md border bg-muted/50 px-4 py-3 text-sm text-muted-foreground">
-                          To protect the service from abuse by malicious users and automated bots, AI generation is rate-limited. Please submit requests responsibly. If you believe you have been limited in error, report the issue here.
+                          To protect the service from abuse by malicious users and automated bots, AI generation is rate-limited. Please submit requests responsibly. If you believe you have been limited in error, <Link href="/contact" className="underline font-medium text-primary">report the issue here</Link>.
                         </p>
                         <div className="bg-gray-200 p-4 rounded-lg">
                           <div id="resume-content" className="overflow-y-auto bg-white rounded-lg shadow-inner mx-auto max-w-full aspect-[8.5/11]">
@@ -717,12 +471,14 @@ export function ResumePreview({ result, isLoading, resumeData, isReviewing, onEd
                         
                         <div className="mt-4 flex justify-end gap-2">
                           <Button onClick={onEdit} size="sm"><Pencil /> Edit Form</Button>
-                          <Button onClick={handleCardCheckout} size="sm" variant="outline" disabled={isDownloading}>
-                            <Download /> Pay by card
-                          </Button>
+                          {!resumeData.isPaid && (
+                            <Button onClick={handleCardCheckout} size="sm" variant="outline" disabled={isDownloading}>
+                              <Download /> Pay by card
+                            </Button>
+                          )}
                           <Button onClick={handleDownloadPdf} size="sm" disabled={isDownloading}>
                             {isDownloading ? <Loader2 className="animate-spin" /> : <Download />}
-                            {isDownloading ? "Downloading..." : "Download PDF"}
+                            {isDownloading ? "Downloading..." : resumeData.isPaid ? "Download Paid PDF" : "Download PDF"}
                           </Button>
                         </div>
                         </>
@@ -733,7 +489,7 @@ export function ResumePreview({ result, isLoading, resumeData, isReviewing, onEd
                         onEdit={onEdit} 
                         onGenerate={onGenerate} 
                         isLoading={isLoading}
-                        onAcceptEdit={onAcceptEdit}
+                        onUpdateSetting={onUpdateSetting}
                       />
                     )}
                   </TabsContent>
@@ -809,7 +565,7 @@ export function ResumePreview({ result, isLoading, resumeData, isReviewing, onEd
   }
 
   if (isReviewing && resumeData) {
-    return <ReviewScreen resumeData={resumeData} onEdit={onEdit} onGenerate={onGenerate} isLoading={isLoading} onAcceptEdit={onAcceptEdit} />;
+    return <ReviewScreen resumeData={resumeData} onEdit={onEdit} onGenerate={onGenerate} isLoading={isLoading} onUpdateSetting={onUpdateSetting} />;
   }
   
   return <Placeholder />;

@@ -1,36 +1,52 @@
+// Creator: Franklin Coetzee
+// ID number: 8510305083081
+// Email: salazar3593@gmail.com
+// Built with AI assistance
 
-'use client';
+import type { Metadata } from 'next';
+import { LandingPage } from '@/components/landing-page';
+import { createPageMetadata, getSiteUrl, SITE_NAME } from '@/lib/seo';
 
-import { useUser } from '@/firebase';
-import { LandingPage } from "@/components/landing-page";
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { Skeleton } from '@/components/ui/skeleton';
+export const metadata: Metadata = createPageMetadata({
+  title: 'Frankie Resume AI — AI Resume Builder & PDF Export',
+  description:
+    'Create and preview a tailored, ATS-friendly resume in minutes without creating an account. Export your final PDF with a one-time payment.',
+  path: '/',
+});
 
 export default function Home() {
-  const { user, isUserLoading } = useUser();
-  const router = useRouter();
+  const siteUrl = getSiteUrl();
+  const productSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: SITE_NAME,
+    applicationCategory: 'BusinessApplication',
+    operatingSystem: 'All',
+    url: siteUrl,
+    description:
+      'AI-powered resume builder with free live preview and one-time paid PDF export tailored for South African and international job seekers.',
+    offers: [
+      {
+        '@type': 'Offer',
+        name: 'International One-Time PDF Export',
+        price: '4.99',
+        priceCurrency: 'USD',
+      },
+      {
+        '@type': 'Offer',
+        name: 'South Africa One-Time PDF Export',
+        price: '99.00',
+        priceCurrency: 'ZAR',
+      },
+    ],
+  };
 
-  useEffect(() => {
-    // If user is loaded and logged in, redirect to the dashboard.
-    if (!isUserLoading && user) {
-      router.replace('/app/dashboard');
-    }
-  }, [user, isUserLoading, router]);
-
-  // While checking for user on initial load, show a loading skeleton.
-  if (isUserLoading || user) {
-    return (
-      <div className="container mx-auto px-4 py-16 md:py-24 space-y-12">
-        <Skeleton className="h-48 w-full" />
-        <Skeleton className="h-96 w-full" />
-      </div>
-    );
-  }
-
-  // If no user is logged in, show the public landing page.
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
+      />
       <LandingPage />
     </>
   );

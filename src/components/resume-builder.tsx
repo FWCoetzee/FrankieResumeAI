@@ -24,6 +24,7 @@ export function ResumeBuilder() {
   const {
     currentResume,
     setCurrentResume,
+    updateCurrentResumeFields,
     result,
     isLoading,
     isReviewing,
@@ -32,6 +33,13 @@ export function ResumeBuilder() {
     setIsEditing,
     updateResult,
   } = useResumeStore();
+
+  const handleUpdateReviewSetting = (
+    field: 'language' | 'intent' | 'experienceLevel' | 'style',
+    value: string,
+  ) => {
+    updateCurrentResumeFields({ [field]: value });
+  };
 
   const handleGenerate = async (data: ResumeFormData) => {
     // For MVP, we use anonymous sessions. 
@@ -234,6 +242,7 @@ export function ResumeBuilder() {
           onEdit={setIsEditing}
           onGenerate={handleConfirmGenerate}
           onAcceptEdit={handleAcceptEdit}
+          onUpdateSetting={handleUpdateReviewSetting}
         />
       )
      }
@@ -260,6 +269,7 @@ export function ResumeBuilder() {
           onEdit={setIsEditing}
           onGenerate={handleConfirmGenerate}
           onAcceptEdit={handleAcceptEdit}
+          onUpdateSetting={handleUpdateReviewSetting}
         />
       </div>
     </div>

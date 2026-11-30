@@ -50,7 +50,7 @@ const HistoryItem = ({ resume, onSelect, onDelete }: { resume: ResumeListItem, o
           <AlertDialogHeader>
             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the resume for "{resume.title}".
+              This action cannot be undone. This will permanently delete the resume for &quot;{resume.title}&quot;.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -87,7 +87,7 @@ export function ResumeHistory() {
   const [resumes, setResumes] = useState<ResumeListItem[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
-  const { setCurrentResume } = useResumeStore();
+  const { setCurrentResume, setGenerationResult } = useResumeStore();
   const { toast } = useToast();
 
   const fetchResumes = async () => {
@@ -123,7 +123,14 @@ export function ResumeHistory() {
             throw new Error("Failed to fetch resume details.");
         }
         const fullResumeData = await response.json();
-        setCurrentResume(fullResumeData);
+        const { generatedResume, ...resumeFields } = fullResumeData;
+        setCurrentResume(resumeFields);
+        if (generatedResume) {
+            setGenerationResult({
+                resume: generatedResume,
+                savedResumeId: Number(fullResumeData.resumeId),
+            });
+        }
         window.scrollTo({ top: 0, behavior: 'smooth' });
         toast({
             title: "Resume Loaded",

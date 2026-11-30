@@ -6,7 +6,16 @@
  */
 
 import React from 'react';
+import type { Metadata } from 'next';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { createPageMetadata } from '@/lib/seo';
+
+export const metadata: Metadata = createPageMetadata({
+  title: 'Resume Builder FAQ — Frankie Resume AI',
+  description:
+    'Find answers about anonymous sessions, ATS resume formatting, AI generation limits, and one-time USD or ZAR PDF export pricing.',
+  path: '/faq',
+});
 
 const faqItems = [
     {
@@ -35,9 +44,26 @@ const faqItems = [
     }
   ];
 
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqItems.map((item) => ({
+    '@type': 'Question',
+    name: item.question,
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: item.answer,
+    },
+  })),
+};
+
 export default function FAQPage() {
   return (
     <div className="max-w-3xl mx-auto py-16 px-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+      />
       <div className="text-center mb-12 space-y-3">
         <p className="text-sm font-semibold uppercase tracking-[0.2em] text-primary">FAQ</p>
         <h1 className="text-4xl font-bold">Common Questions</h1>

@@ -26,10 +26,15 @@ export class LemonSqueezyAdapter implements PaymentProviderAdapter {
         data: {
           type: 'checkouts',
           attributes: {
+            product_options: {
+              redirect_url: request.returnUrl,
+            },
             checkout_data: {
               custom: {
-                resumeId: request.resumeId,
+                transactionId: request.transactionId ?? '',
+                resumeId: String(request.resumeId),
                 ownerHash: request.ownerHash,
+                amount: String(Math.round(request.amount * 100)),
               },
             },
           },

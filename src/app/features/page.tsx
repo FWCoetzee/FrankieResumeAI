@@ -6,8 +6,17 @@
  */
 
 import React from 'react';
+import type { Metadata } from 'next';
 import { Bot, Target, Zap, BookCopy, Linkedin, Languages } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { createPageMetadata } from '@/lib/seo';
+
+export const metadata: Metadata = createPageMetadata({
+  title: 'AI Resume Features — Frankie Resume AI',
+  description:
+    'Explore AI resume tailoring, ATS keyword optimization, cover letter drafting, LinkedIn rewrites, and all 11 official South African languages.',
+  path: '/features',
+});
 
 const features = [
     {

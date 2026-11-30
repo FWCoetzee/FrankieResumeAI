@@ -1,13 +1,14 @@
 
-"use client";
+// Creator: Franklin Coetzee
+// ID number: 8510305083081
+// Email: salazar3593@gmail.com
+// Built with AI assistance
+
+"use server";
 
 // This file is being deprecated for resume actions.
-// All resume-related data operations should go through the new /app/api endpoints.
-// This is to enforce a stricter client-server boundary and improve security and data integrity.
-
-// Existing non-resume actions can remain here, but for the AI Resume Builder,
-// this file should not be used for creating, updating, or generating resumes.
-// See src/app/api/resumes/ for the new implementation.
+// All resume-related data operations should go through the /api/resumes endpoints.
+// This enforces a strict client-server boundary and improves security and data integrity.
 
 import { editResumeText, type EditResumeTextInput } from "@/ai/flows/edit-resume-text";
 

@@ -24,8 +24,8 @@ export function getMarketPaymentConfig(market: PaymentMarket) {
       currency: 'ZAR' as const,
       amount: PAYMENT_PRICES.ZAR,
       primaryProvider: 'payfast' as const,
-      alternativeProviders: ['yoco'] as const,
-      providers: ['payfast', 'yoco'] as const,
+      alternativeProviders: [] as const,
+      providers: ['payfast'] as const,
     };
   }
 
@@ -45,7 +45,7 @@ export function resolvePaymentProvider(
 ): PaymentProvider {
   const config = getMarketPaymentConfig(market);
   if (paymentMethod === 'card') {
-    return market === 'south-africa' ? 'yoco' : 'lemonsqueezy';
+    return market === 'south-africa' ? 'payfast' : 'lemonsqueezy';
   }
   if (!preferredProvider || !config.providers.some((candidate) => candidate === preferredProvider)) {
     return config.primaryProvider;

@@ -7,11 +7,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Loader2, Check, X, Sparkles, Wand2, CaseSensitive, Pilcrow, PencilLine, Languages, SlidersHorizontal, ArrowDownWideNarrow, ArrowUpWideNarrow, SpellCheck, Trophy, WholeWord } from "lucide-react";
-import { editResumeText, type EditResumeTextInput } from "@/ai/flows/edit-resume-text";
+import type { EditResumeTextInput } from "@/ai/flows/edit-resume-text";
 import { useToast } from "@/hooks/use-toast";
 import type { ResumeData, GeneratedResumeData } from "@/lib/schema";
 import { type GenerateLinkedInProfileOutput } from "@/ai/flows/generate-linkedin-profile";
-import { get, set, cloneDeep } from "lodash";
+import { authFetch } from "@/lib/auth-fetch";
+import { get } from "lodash";
 
 type EditMode = EditResumeTextInput["mode"];
 type Tone = NonNullable<EditResumeTextInput["tone"]>;
@@ -36,12 +37,12 @@ const lengths: Length[] = ["short", "medium", "long"];
 
 interface AiEditorProps {
   result: {
-    resume: GeneratedResumeData;
-    coverLetter: string;
-    linkedin: GenerateLinkedInProfileOutput;
+    resume?: GeneratedResumeData;
+    coverLetter?: string;
+    linkedin?: GenerateLinkedInProfileOutput;
   };
   resumeData: ResumeData | null;
-  onAcceptEdit: (fieldPath: string, newValue: string) => void;
+  onAcceptEdit: (fieldPath: string, newValue: string | string[]) => void;
 }
 
 export function AiEditor({ result, resumeData, onAcceptEdit }: AiEditorProps) {
@@ -53,21 +54,28 @@ export function AiEditor({ result, resumeData, onAcceptEdit }: AiEditorProps) {
   const targetJob = resumeData?.jobDescription;
 
   const editableFields = useMemo(() => {
-    const fields = [
-      { path: 'resume.summary', label: 'Resume: Summary' },
-      { path: 'coverLetter', label: 'Cover Letter' },
-      { path: 'linkedin.summary', label: 'LinkedIn: Summary' },
-    ];
+    const fields: { path: string; label: string }[] = [];
 
-    result.resume.experience.forEach((_, i) => {
-      fields.push({ path: `resume.experience[${i}].bulletPoints`, label: `Resume Exp ${i + 1}: Bullet Points` });
-    });
-     result.resume.projects?.forEach((_, i) => {
-      fields.push({ path: `resume.projects[${i}].description`, label: `Resume Proj ${i + 1}: Description` });
-    });
-     result.linkedin.experience.forEach((_, i) => {
-      fields.push({ path: `linkedin.experience[${i}].description`, label: `LinkedIn Exp ${i + 1}: Description` });
-    });
+    if (result?.resume) {
+      fields.push({ path: 'resume.summary', label: 'Resume: Summary' });
+      result.resume.experience?.forEach((_, i) => {
+        fields.push({ path: `resume.experience[${i}].bulletPoints`, label: `Resume Exp ${i + 1}: Bullet Points` });
+      });
+      result.resume.projects?.forEach((_, i) => {
+        fields.push({ path: `resume.projects[${i}].description`, label: `Resume Proj ${i + 1}: Description` });
+      });
+    }
+
+    if (result?.coverLetter) {
+      fields.push({ path: 'coverLetter', label: 'Cover Letter' });
+    }
+
+    if (result?.linkedin) {
+      fields.push({ path: 'linkedin.summary', label: 'LinkedIn: Summary' });
+      result.linkedin.experience?.forEach((_, i) => {
+        fields.push({ path: `linkedin.experience[${i}].description`, label: `LinkedIn Exp ${i + 1}: Description` });
+      });
+    }
 
     return fields;
   }, [result]);
@@ -94,18 +102,38 @@ export function AiEditor({ result, resumeData, onAcceptEdit }: AiEditorProps) {
         });
         return;
     }
+    if (!resumeData?.resumeId) {
+        toast({
+            variant: "destructive",
+            title: "Save Required",
+            description: "Please generate or save a resume first before refining sections.",
+        });
+        return;
+    }
     setIsLoading(true);
     setGeneratedContent(null);
     try {
-      const input: EditResumeTextInput = {
+      const payload: EditResumeTextInput = {
         mode,
         content: originalContent,
         targetJob,
         tone: mode === "Tone" ? tone : undefined,
         length: mode === "Length Control" ? length : undefined,
       };
-      const result = await editResumeText(input);
-      setGeneratedContent(result);
+      const response = await authFetch('/api/resumes/refine-text', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          resumeId: resumeData.resumeId,
+          payload,
+        }),
+      });
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error(err.error || 'Refinement failed.');
+      }
+      const data = await response.json();
+      setGeneratedContent(data.editedText);
     } catch (error) {
       console.error("AI Edit Error:", error);
       toast({
@@ -126,7 +154,7 @@ export function AiEditor({ result, resumeData, onAcceptEdit }: AiEditorProps) {
             valueToSet = generatedContent.split('\n').filter(Boolean);
         }
 
-        onAcceptEdit(selectedField, valueToSet as any);
+        onAcceptEdit(selectedField, valueToSet);
         setGeneratedContent(null);
     }
   };
@@ -242,7 +270,7 @@ export function AiEditor({ result, resumeData, onAcceptEdit }: AiEditorProps) {
         </div>
       )}
       
-      {targetJob && <p className="text-xs text-muted-foreground mt-2 border-t pt-2">✨ Aligning to job: "{targetJob.substring(0, 50)}..."</p>}
+      {targetJob && <p className="text-xs text-muted-foreground mt-2 border-t pt-2">✨ Aligning to job: &quot;{targetJob.substring(0, 50)}...&quot;</p>}
     </div>
   );
 }

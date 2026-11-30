@@ -23,6 +23,7 @@ interface ResumeState {
 
 interface ResumeActions {
   setCurrentResume: (resume: ResumeData | null) => void;
+  updateCurrentResumeFields: (fields: Partial<ResumeData>) => void;
   clearCurrentResume: () => void;
   setGenerationResult: (response: GenerationResult) => void;
   updateResult: (newResult: GenerationResult) => void;
@@ -65,6 +66,12 @@ export const useResumeStore = create<ResumeState & ResumeActions>((set, get) => 
       isReviewing: false,
       isLoading: false,
     });
+  },
+
+  updateCurrentResumeFields: (fields) => {
+    set((state) => ({
+      currentResume: state.currentResume ? { ...state.currentResume, ...fields } : state.currentResume,
+    }));
   },
 
   clearCurrentResume: () => {

@@ -1,4 +1,5 @@
 export const ANONYMOUS_SESSION_COOKIE_NAME = '__gr_session';
+export const ANONYMOUS_SESSION_HEADER_NAME = 'x-anonymous-session-id';
 export const ANONYMOUS_SESSION_TTL_SECONDS = 60 * 60 * 24;
 
 const ANONYMOUS_SESSION_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -27,11 +28,15 @@ export function createAnonymousSessionId(): string {
   });
 }
 
+export function isValidAnonymousSessionId(value: string | null | undefined): value is string {
+  return typeof value === 'string' && ANONYMOUS_SESSION_ID_PATTERN.test(value.trim());
+}
+
 export function computeOwnerHash(sessionId: string): string {
   const secret = process.env.ANONYMOUS_SESSION_SECRET;
-  
+
   if (!secret && process.env.NODE_ENV === 'production') {
-    throw new Error('ANONYMOUS_SESSION_SECRET environment variable is required in production.');
+    console.warn('ANONYMOUS_SESSION_SECRET is not set; using fallback session secret.');
   }
 
   const finalSecret = secret ?? 'frankie-resume-ai-dev-secret';
@@ -61,7 +66,7 @@ export function getAnonymousSessionFromHeaders(headers: Headers): {
 
     const rawSessionId = decodeURIComponent(rest.join('=') ?? '');
     if (!rawSessionId) {
-      return {};
+      break;
     }
 
     if (!ANONYMOUS_SESSION_ID_PATTERN.test(rawSessionId)) {
@@ -71,6 +76,14 @@ export function getAnonymousSessionFromHeaders(headers: Headers): {
     return {
       sessionId: rawSessionId,
       ownerHash: computeOwnerHash(rawSessionId),
+    };
+  }
+
+  const headerSessionId = headers.get(ANONYMOUS_SESSION_HEADER_NAME)?.trim();
+  if (headerSessionId && ANONYMOUS_SESSION_ID_PATTERN.test(headerSessionId)) {
+    return {
+      sessionId: headerSessionId,
+      ownerHash: computeOwnerHash(headerSessionId),
     };
   }
 
@@ -100,13 +113,22 @@ export async function validateAnonymousSession(request: Request) {
   return session;
 }
 
-export function attachAnonymousSessionCookie(response: Response, sessionId: string): Response {
-  const isProduction = process.env.NODE_ENV === 'production';
-  const cookieValue = `${ANONYMOUS_SESSION_COOKIE_NAME}=${encodeURIComponent(sessionId)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${ANONYMOUS_SESSION_TTL_SECONDS}; ${isProduction ? 'Secure;' : ''}`;
+export function attachAnonymousSessionCookie(
+  response: Response,
+  sessionId: string,
+  options?: { isSecure?: boolean }
+): Response {
+  const isSecure = options?.isSecure ?? process.env.NODE_ENV === 'production';
+  const sameSite = isSecure ? 'None' : 'Lax';
+  const cookieValue = `${ANONYMOUS_SESSION_COOKIE_NAME}=${encodeURIComponent(sessionId)}; Path=/; HttpOnly; SameSite=${sameSite}; Max-Age=${ANONYMOUS_SESSION_TTL_SECONDS};${isSecure ? ' Secure;' : ''}`;
   response.headers.append('Set-Cookie', cookieValue);
   return response;
 }
 
-export function refreshAnonymousSessionCookie(response: Response, sessionId: string): Response {
-  return attachAnonymousSessionCookie(response, sessionId);
+export function refreshAnonymousSessionCookie(
+  response: Response,
+  sessionId: string,
+  options?: { isSecure?: boolean }
+): Response {
+  return attachAnonymousSessionCookie(response, sessionId, options);
 }

@@ -1,7 +1,7 @@
 
-import { getDb } from '@/lib/db';
+import { withTransaction } from '@/lib/db';
 
-export type PaymentProvider = 'payfast' | 'yoco' | 'paypal' | 'lemonsqueezy';
+export type PaymentProvider = 'payfast' | 'paypal' | 'lemonsqueezy';
 export type PaymentStatus = 'pending' | 'completed' | 'failed' | 'refunded';
 
 export interface PaymentSession {
@@ -12,14 +12,14 @@ export interface PaymentSession {
 }
 
 /**
- * PaymentService handles the routing and orchestration of payments
- * based on regional requirements defined in the PRD.
+ * PaymentService handles the routing and helper defaults for regional payments
+ * based on requirements defined in the PRD.
  */
 export class PaymentService {
   private static readonly REGIONAL_CONFIG = {
     'ZA': {
       primary: 'payfast',
-      secondary: 'yoco',
+      secondary: 'payfast',
       currency: 'ZAR',
       amount: 99.00,
     },
@@ -29,12 +29,8 @@ export class PaymentService {
       currency: 'USD',
       amount: 4.99,
     },
-  };
+  } as const;
 
-  /**
-   * Determines the correct payment provider based on the user's region.
-   * In a real implementation, the region would be detected via IP or User Settings.
-   */
   public static async getProviderForRegion(region: 'ZA' | 'INT' = 'INT'): Promise<{
     provider: PaymentProvider;
     currency: string;
@@ -49,29 +45,6 @@ export class PaymentService {
   }
 
   /**
-   * Creates a payment session with the selected provider.
-   * This is a simplified implementation that returns a mock checkout URL.
-   * In production, this would call the provider's API to create a real session.
-   */
-  public static async createCheckoutSession(
-    resumeId: number,
-    region: 'ZA' | 'INT' = 'INT'
-  ): Promise<PaymentSession> {
-    const { provider, currency, amount } = await this.getProviderForRegion(region);
-    
-    // In production: call provider.createSession({ amount, currency, ... })
-    const sessionId = `pay_${Math.random().toString(36).substring(2, 15)}`;
-    const checkoutUrl = `https://mock-payment-provider.com/${provider}/checkout?session=${sessionId}&amount=${amount}&currency=${currency}`;
-
-    return {
-      sessionId,
-      checkoutUrl,
-      amount,
-      currency,
-    };
-  }
-
-  /**
    * Records a payment in the database after webhook verification.
    */
   public static async recordPayment(
@@ -82,29 +55,20 @@ export class PaymentService {
     currency: string,
     status: PaymentStatus = 'completed'
   ): Promise<void> {
-    const db = await getDb();
-    
-    try {
-      await db.query('BEGIN');
-
+    await withTransaction(async (client) => {
       // 1. Log the transaction
-      await db.query(
+      await client.query(
         'INSERT INTO public.payments (resume_id, provider, transaction_id, amount, currency, status) VALUES ($1, $2, $3, $4, $5, $6)',
         [resumeId, provider, transactionId, amount, currency, status]
       );
 
       // 2. Mark the resume as paid if status is completed
       if (status === 'completed') {
-        await db.query(
+        await client.query(
           'UPDATE public.resumes SET is_paid = true, updated_at = NOW() WHERE id = $1',
           [resumeId]
         );
       }
-
-      await db.query('COMMIT');
-    } catch (error) {
-      await db.query('ROLLBACK');
-      throw error;
-    }
+    });
   }
 }

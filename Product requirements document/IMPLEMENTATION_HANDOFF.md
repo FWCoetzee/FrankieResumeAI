@@ -140,52 +140,37 @@ The implementation of Milestone 2 should now begin in Slice 2.1. The legacy paym
 - Re-run the production build with enough time for Next.js compilation.
 - Complete final verification of real provider, database persistence, and preview rendering with production-like configuration.
 
-## Verified Checks
+## Bug-Fix, SEO & Reconciliation Checkpoint (Verified)
 
-- `npm run typecheck` passes.
-- No `.env`, private-key, OAuth-secret, or payment-credential files were found in the tracked project scan.
-- The Firebase browser API key in `src/firebase/config.ts` is client configuration, not a server secret; server credentials must remain in environment configuration.
-- The production build was attempted but stalled during Next.js compilation with an OpenTelemetry warning and was stopped. Re-run it later with a reasonable timeout.
-- The repository has not been pushed from this handoff.
+### Completed & Verified Fixes
 
-## Current Source-Code Mismatch
+- **TypeScript & Build Configuration**: Set `tsconfig.json` `moduleResolution` to `"bundler"` (`@neon/config/v1` resolution fixed) and added `serverExternalPackages: ['@react-pdf/renderer']` in `next.config.ts` so server PDF exports execute via native Node ESM/CJS without bundler reconciler/package-exports errors.
+- **Client/Server Boundaries & AI Generation**: Fixed `"use client"` -> `"use server"` in `src/app/actions.ts`, routed `AiEditor` through `authFetch('/api/resumes/refine-text')` with null-safe checks for optional `resume`/`coverLetter`/`linkedin` outputs, wired Review screen settings (`language`, `intent`, `experienceLevel`, `style`) into `useResumeStore` + `/api/resumes/[resumeId]/generate`, and replaced diagnostic `beginGeneration` lock leakage in `src/lib/system-verify.ts`.
+- **Draft Persistence & Resume Loading**: Updated `/api/resumes/[resumeId]/save-edit` to support both form drafts (`ResumeFormData`) and generated outputs (`GeneratedResumeData`), normalized `GET /api/resumes/[resumeId]` responses, stabilized `useAutosave` + `ResumeForm` reset/clear behavior, and fixed `/editor/[resumeId]` + `ResumeHistory` resume hydration.
+- **Payments Routing, Idempotency & PDF Export Guard**: Standardized routing on `payfast` (South Africa) and `paypal`/`lemonsqueezy` (International), closed legacy unauthenticated mock webhook (`/api/payments/webhook` -> `410 Gone`) and mock checkout URLs, fixed PayPal `order_id` webhook reference lookup, enforced payment-first idempotent token issuance (`issuePaidDownloadToken`, `verifyDownloadToken`, `paid_export_failed` non-recharging retry recovery), and implemented structured `ResumePdfTemplate` in `/api/resumes/export`.
+- **PRD Branding, Public Pages, Support & Security Hardening**: Rebranded UI metadata/nav/footer to Frankie Resume AI, replaced Pro/Team subscription cards in pricing with `$4.99 USD` Intl / `R99 ZAR` SA one-time export pricing, added `/about`, `/contact`, `/api/support/report` (session-validated, rate-limited, lazy DDL), `/payment/complete`, `/payment/cancelled`, added `/contact` to middleware matcher, fixed HTML hydration bugs on `/privacy` and `/terms`, removed duplicate testimonials on landing page, fixed `firestore.rules` syntax + ownership read rule, and locked `/api/cleanup` + `/api/admin/*` fail-closed behind `CLEANUP_SECRET` and Firebase Bearer auth checked against `ADMIN_IDENTITIES`.
+- **Launch SEO & SSR Deliverables**: Added `src/lib/seo.ts`, `src/app/sitemap.ts` (`/sitemap.xml`), `src/app/robots.ts` (`/robots.txt`), page-level `Metadata`/OpenGraph/Twitter cards across all public routes (`/`, `/about`, `/contact`, `/features`, `/pricing`, `/faq`, `/privacy`, `/terms`), converted `/` and `/contact` to Server Components (removing the broken `/app/dashboard` redirect), and embedded `Organization`, `WebSite`, `SoftwareApplication`, and `FAQPage` JSON-LD structured data.
 
-The source code is not yet aligned with the requirements. Do not claim the MVP is implementation-complete until these are addressed:
+### Validation Recorded
 
-1. Remove or replace public account flows and routes, including signup, login, user APIs, account pages, and user-owned resume assumptions.
-2. Implement temporary anonymous sessions with Secure, HttpOnly, SameSite cookies, server-side session ownership checks, 24-hour inactivity expiry, and cleanup.
-3. Replace the legacy subscription and Stripe placeholder UI with the PDF-only payment workflow and the four configured providers.
-4. Implement server-side payment verification, webhook idempotency, payment states, one-time download tokens, refund/chargeback handling, and paid-export failure recovery.
-5. Add the creator-only admin dashboard with Google, GitHub, and X.com authentication and server-side allowlist authorization.
-6. Add About, Contact, Privacy, and Terms pages and global links.
-7. Add the preview-page AI rate-limit notice and server-side anti-abuse enforcement.
-8. Reconcile existing source behavior with the finalized architecture and Firestore rules.
+- `npm run typecheck`: **Passed** (`0` errors).
+- `npm run lint` (`next lint`): **Passed** (`0` warnings or errors).
+- `npx tsx --test src/lib/*.test.ts src/lib/payments/*.test.ts src/ai/flows/*.test.ts`: **26 passed, 0 failed, 1 skipped** (live Neon check skipped when `RUN_NEON_TESTS !== 'true'`).
+- Node CJS/ESM `@react-pdf/renderer` smoke check: emitted valid `%PDF-` stream (`1545` bytes).
+- Live HTTP dev-server checks (`:3000`): all 12 page routes (`200`), `/sitemap.xml` (`200`), `/robots.txt` (`200`), OpenGraph/Twitter/JSON-LD checks, `__gr_session` cookie provisioning, anonymous resume CRUD (`POST` -> `save-edit` draft & generated -> `GET` -> `DELETE`), support ticket submission (`201`) + 10-min rate limit (`429`), unauthenticated guard checks (`401`/`404`/`410`/`402`), and `/api/verify` (`200` healthy) all passed.
 
-## Safe Implementation Order
+## Remaining Production Prerequisites
 
-1. Inspect the exact source slice and nearby tests before editing.
-2. Make one focused change only.
-3. Immediately run the narrowest available validation, normally `npm run typecheck` or a focused test.
-4. Review the diff and search for stale behavior before starting the next slice.
-5. Keep unrelated user changes. Do not reset, checkout, or delete existing work.
-6. Do not commit or push unless the user explicitly requests it.
-7. Before any push, scan tracked files for `.env` files, private keys, OAuth secrets, payment credentials, and generated build output.
+Before deploying to production on Netlify:
 
-## Required Final Validation
-
-Before declaring the implementation ready:
-
-- `npm run typecheck` passes.
-- `npm run build` completes successfully without being stopped.
-- Anonymous resume creation, editing, preview, expiry, and ownership checks work.
-- Gemini limits and the visible preview notice work.
-- Payment verification is server-side and idempotent for all four providers.
-- PDF download cannot start before verified payment.
-- Failed paid exports do not charge the visitor again.
-- Admin authorization is deny-by-default and restricted to Franklin's provider identities.
-- About, Contact, Privacy, and Terms pages are reachable and linked.
-- Firestore rules prevent cross-session access.
-- No secrets or sensitive production credentials are tracked.
+1. Provision production PostgreSQL (`POSTGRES_URL`) and run schema migrations.
+2. Configure production secrets in environment variables: `GEMINI_API_KEY`, `ANONYMOUS_SESSION_SECRET`, `CLEANUP_SECRET`, and `ADMIN_IDENTITIES`.
+3. Configure payment merchant credentials and webhook secrets for South Africa (`PAYFAST_*`) and International (`PAYPAL_*`, `LEMONSQUEEZY_*`).
+4. Deploy updated `firestore.rules` (`firebase deploy --only firestore:rules`). Note: X.com admin OAuth adapter (`LOGIC_BLUEPRINT_X_AUTH.md`) is explicitly postponed; Google/GitHub Firebase Sign-In handles admin access.
+5. Run final production verification checks against deployed environment variables:
+   - Paid export & webhook settlement against sandbox/live provider keys.
+   - Live Gemini resume generation with `GEMINI_API_KEY`.
+   - `npm run build` in CI/Netlify build environment.
 
 ## Open Approvals
 

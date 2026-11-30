@@ -1,8 +1,12 @@
-import { Pool } from 'pg';
+import { Pool, type PoolClient } from 'pg';
 import { newDb } from 'pg-mem';
 import { Connector, IpAddressTypes } from '@google-cloud/cloud-sql-connector';
 
-let poolPromise: Promise<Pool> | undefined;
+export type DbQueryable = Pick<Pool, 'query'> | Pick<PoolClient, 'query'>;
+
+const globalForDb = globalThis as typeof globalThis & {
+  __frankieDbPoolPromise?: Promise<Pool>;
+};
 let connector: Connector | undefined;
 
 async function createMemoryPool(): Promise<Pool> {
@@ -30,7 +34,7 @@ async function createMemoryPool(): Promise<Pool> {
       resume_id BIGINT NOT NULL REFERENCES public.resumes(id) ON DELETE CASCADE,
       provider TEXT NOT NULL,
       transaction_id TEXT NOT NULL,
-      amount DECIMAL(10,2) NOT NULL,
+      amount DECIMAL NOT NULL,
       currency TEXT NOT NULL,
       status TEXT NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -109,15 +113,58 @@ async function createMemoryPool(): Promise<Pool> {
       received_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       UNIQUE (provider, event_id)
     );
+
+    CREATE UNIQUE INDEX IF NOT EXISTS payment_webhook_events_provider_event_idx
+      ON public.payment_webhook_events (provider, event_id);
+
+    CREATE TABLE IF NOT EXISTS public.support_tickets (
+      id TEXT PRIMARY KEY,
+      owner_hash TEXT NOT NULL,
+      resume_id BIGINT,
+      transaction_id TEXT,
+      error_code TEXT,
+      email TEXT,
+      description TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'open',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
   `);
 
   return pool;
 }
 
+function resolveValidPostgresUrl(): string | undefined {
+  const candidates = [
+    { name: 'POSTGRES_URL', raw: process.env.POSTGRES_URL },
+    { name: 'DATABASE_URL', raw: process.env.DATABASE_URL },
+  ];
+
+  for (const { name, raw } of candidates) {
+    if (!raw) continue;
+    const trimmed = raw.trim().replace(/^["'](.*)["']$/, '$1');
+    if (!/^postgres(?:ql)?:\/\//i.test(trimmed)) {
+      console.warn(`[DB] Ignoring ${name} because it is missing a postgres:// or postgresql:// scheme.`);
+      continue;
+    }
+    try {
+      const parsed = new URL(trimmed);
+      if (!parsed.hostname || parsed.hostname === 'base') {
+        console.warn(`[DB] Ignoring ${name} because it does not contain a valid hostname.`);
+        continue;
+      }
+      return trimmed;
+    } catch {
+      console.warn(`[DB] Ignoring ${name} because it is not a valid connection URL.`);
+    }
+  }
+
+  return undefined;
+}
+
 export async function getDb(): Promise<Pool> {
-  if (!poolPromise) {
-    poolPromise = (async () => {
-      const databaseUrl = process.env.POSTGRES_URL ?? process.env.DATABASE_URL;
+  if (!globalForDb.__frankieDbPoolPromise) {
+    globalForDb.__frankieDbPoolPromise = (async () => {
+      const databaseUrl = resolveValidPostgresUrl();
       if (databaseUrl) {
         let ssl: false | { rejectUnauthorized: boolean };
         try {
@@ -164,14 +211,31 @@ export async function getDb(): Promise<Pool> {
     })().catch((error: unknown) => {
       connector?.close();
       connector = undefined;
-      // We remove the line that resets poolPromise to undefined here to prevent
-      // rapid-fire recreation of pools on repeated failures. 
-      // The next request will try again, but we don't want to spam the server.
+      globalForDb.__frankieDbPoolPromise = undefined;
       throw error;
     });
   }
 
-  return poolPromise;
+  return globalForDb.__frankieDbPoolPromise;
+}
+
+export async function withTransaction<T>(
+  fn: (client: DbQueryable) => Promise<T>
+): Promise<T> {
+  const db = await getDb();
+  const client = await db.connect();
+
+  try {
+    await client.query('BEGIN');
+    const result = await fn(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 /**

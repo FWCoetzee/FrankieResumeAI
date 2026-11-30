@@ -62,7 +62,7 @@ const analyzeTailoringFlow = ai.defineFlow(
       const { output } = await ai.run(
         'analyzeTailoringGeneration',
         async () => {
-            const result = await prompt(input, { model: googleAI.model(modelId) });
+            const result = await prompt(input, { model: modelId });
             return result;
         }
       );

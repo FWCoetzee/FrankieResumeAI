@@ -1,18 +1,27 @@
 
+// Creator: Franklin Coetzee
+// ID number: 8510305083081
+// Email: salazar3593@gmail.com
+// Built with AI assistance
+
 import { NextResponse } from 'next/server';
 import { cleanupExpiredResumes } from '@/lib/db-cleanup';
 
 /**
  * API Route for triggering the database cleanup of expired resumes.
- * 
- * This route is intended to be called by an external cron service (e.g., Netlify Scheduled Functions,
- * GitHub Actions, or a dedicated cron job). 
- * 
- * Security Note: In a production environment, this route should be protected by an 
- * API key or a secret token to prevent unauthorized users from triggering 
- * database cleanup operations.
+ * Protected by CLEANUP_SECRET fail-closed check.
  */
-export async function GET() {
+export async function GET(request: Request) {
+  const expectedSecret = process.env.CLEANUP_SECRET;
+  const headerSecret = request.headers.get('x-cleanup-secret');
+  const authHeader = request.headers.get('authorization');
+  const bearerSecret = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+  const providedSecret = headerSecret || bearerSecret;
+
+  if (!expectedSecret || providedSecret !== expectedSecret) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   try {
     const { deletedCount } = await cleanupExpiredResumes();
     return NextResponse.json({ 

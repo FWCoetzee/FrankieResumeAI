@@ -5,6 +5,7 @@ export type PaymentCurrency = 'USD' | 'ZAR';
 export type PaymentMarket = 'south-africa' | 'international';
 
 export interface PaymentCheckoutRequest {
+  transactionId?: string;
   resumeId: number;
   ownerHash: string;
   provider: PaymentProvider;

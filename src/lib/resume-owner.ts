@@ -3,10 +3,10 @@
 // Email: salazar3593@gmail.com
 // Built with AI assistance
 
-import type { Pool } from 'pg';
+import type { DbQueryable } from '@/lib/db';
 
 export async function verifyOwnedActiveResume(
-  db: Pool,
+  db: DbQueryable,
   resumeId: number,
   ownerHash: string
 ): Promise<boolean> {
@@ -24,7 +24,7 @@ export async function verifyOwnedActiveResume(
 }
 
 export async function touchOwnedResume(
-  db: Pool,
+  db: DbQueryable,
   resumeId: number,
   ownerHash: string
 ): Promise<boolean> {
@@ -42,7 +42,7 @@ export async function touchOwnedResume(
   return result.rows.length > 0;
 }
 
-export async function deleteExpiredResumes(db: Pool): Promise<number> {
+export async function deleteExpiredResumes(db: DbQueryable): Promise<number> {
   const result = await db.query(
     `DELETE FROM public.resumes
      WHERE expires_at <= NOW() OR is_deleted = TRUE`

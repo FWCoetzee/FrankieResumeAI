@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useCallback } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { debounce } from "lodash";
 
@@ -8,33 +8,43 @@ export function useAutosave<T extends Record<string, any>>(
   form: UseFormReturn<T>,
   storageKey: string,
   defaultValues: T,
-  onSave?: (data: T) => Promise<void> | void
+  onSave?: (data: T) => Promise<void> | void,
+  skipInitialLoad = false
 ) {
   const { watch, reset, formState: { isDirty } } = form;
+  const onSaveRef = useRef(onSave);
+  onSaveRef.current = onSave;
 
-  const debouncedSave = useCallback(
-    debounce(async (data: T) => {
-      try {
-        const dataToSave = JSON.stringify(data);
-        localStorage.setItem(storageKey, dataToSave);
-        
-        if (onSave) {
-          await onSave(data);
+  const debouncedSave = useMemo(
+    () =>
+      debounce(async (data: T) => {
+        try {
+          const dataToSave = JSON.stringify(data);
+          localStorage.setItem(storageKey, dataToSave);
+
+          if (onSaveRef.current) {
+            await onSaveRef.current(data);
+          }
+        } catch (error) {
+          console.error("Error saving to localStorage", error);
         }
-      } catch (error) {
-        console.error("Error saving to localStorage", error);
-      }
-    }, 1000), // Debounce with a 1-second delay
-    [storageKey, onSave]
+      }, 1000),
+    [storageKey]
   );
 
-  // Load from localStorage on initial mount
   useEffect(() => {
+    return () => {
+      debouncedSave.cancel();
+    };
+  }, [debouncedSave]);
+
+  // Load from localStorage on initial mount only when no active server resume is loaded
+  useEffect(() => {
+    if (skipInitialLoad) return;
     try {
       const savedData = localStorage.getItem(storageKey);
       if (savedData) {
         const parsedData = JSON.parse(savedData);
-        // Deep merge parsed data with default values to ensure all keys are present
         const mergedData = { ...defaultValues, ...parsedData };
         reset(mergedData, { keepDefaultValues: true });
       }
@@ -42,7 +52,7 @@ export function useAutosave<T extends Record<string, any>>(
       console.error("Error loading from localStorage", error);
       reset(defaultValues);
     }
-  }, [storageKey, reset, defaultValues]);
+  }, [storageKey, reset, defaultValues, skipInitialLoad]);
 
   // Watch for form changes and trigger the debounced save
   useEffect(() => {

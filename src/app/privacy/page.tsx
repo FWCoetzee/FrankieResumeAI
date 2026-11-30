@@ -6,6 +6,15 @@
  */
 
 import React from 'react';
+import type { Metadata } from 'next';
+import { createPageMetadata } from '@/lib/seo';
+
+export const metadata: Metadata = createPageMetadata({
+  title: 'Privacy Policy — Frankie Resume AI',
+  description:
+    'Read how Frankie Resume AI protects temporary anonymous session drafts, 24-hour auto-expiry, and payment privacy.',
+  path: '/privacy',
+});
 
 export default function PrivacyPolicy() {
   return (
@@ -38,12 +47,12 @@ export default function PrivacyPolicy() {
           <h2 className="text-2xl font-semibold mb-3">3. How We Use Your Data</h2>
           <p>
             Your data is used exclusively to:
-            <ul className="list-disc ml-6 space-y-2 mt-2">
-              <li>Provide the AI generation and editing services.</li>
-              <li>Process your one-time payment for PDF export.</li>
-              <li>Prevent abuse and malicious bot activity.</li>
-            </ul>
           </p>
+          <ul className="list-disc ml-6 space-y-2 mt-2">
+            <li>Provide the AI generation and editing services.</li>
+            <li>Process your one-time payment for PDF export.</li>
+            <li>Prevent abuse and malicious bot activity.</li>
+          </ul>
         </div>
 
         <div>
