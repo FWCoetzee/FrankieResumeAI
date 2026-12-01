@@ -1,8 +1,8 @@
 [build.environment]
-  # Branch names are identifiers, not credentials. Common names can match
-  # ordinary documentation and bundled dependency text during secrets scanning.
+  # The branch name is an identifier, and APP_URL is the public site origin
+  # intentionally rendered into Next.js metadata, robots.txt, and the sitemap.
   # Keep scanning enabled for all other environment variables and paths.
-  SECRETS_SCAN_OMIT_KEYS = "NEON_BRANCH"
+  SECRETS_SCAN_OMIT_KEYS = "NEON_BRANCH,APP_URL"
   GEMINI_MONTHLY_REQUEST_CAP = "30"
 
 [functions]
