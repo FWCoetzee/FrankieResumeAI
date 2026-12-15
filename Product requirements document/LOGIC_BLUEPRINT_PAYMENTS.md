@@ -21,8 +21,8 @@ The source of truth for anonymous purchases.
 ### Step 1: Initialization (`POST /api/payments/create`)
 1.  **Geo-Routing:** Detect IP location to set currency (ZAR for ZA, USD fallback).
 2.  **Provider Selection:** Route to PayFast (ZA) or PayPal/LemonSqueezy (Intl).
-3.  **Idempotency Check:** If `PENDING` exists for this `resumeId` + `ownerHash`, return existing session.
-4.  **Doc Creation:** Create Firestore doc in `CREATED` state.
+3.  **Idempotency Check:** If an active purchase exists for this `resumeId` + `ownerHash` + amount + currency, return or safely reuse it across provider selection.
+4.  **Row Creation:** Create a Neon Postgres `payment_transactions` row in `created` state.
 
 ### Step 2: The Provider Handshake
 1.  Redirect to provider checkout.
@@ -31,10 +31,10 @@ The source of truth for anonymous purchases.
 ### Step 3: Server-to-Server Verification (The "Webhook")
 1.  **Incoming Webhook:** Provider sends POST with signature.
 2.  **Signature Validation:** Verify using provider `WEBHOOK_SECRET`.
-3.  **Atomic Transition:** Use Firestore Transaction to:
-    - Check if status is `PENDING`.
-    - If yes, update to `COMPLETED`.
-    - Generate `downloadToken` and set `tokenExpiresAt` (now + 15 mins).
+3.  **Atomic Transition:** Use a Neon Postgres transaction to:
+    - Deduplicate the provider event and lock/check the matching transaction row.
+    - Verify provider reference, transaction, amount, currency, resume, and owner binding.
+    - Transition to `paid` and generate a hashed download token expiring in 15 minutes.
 
 ### Step 4: PDF Generation & Delivery
 1.  Frontend calls `GET /api/resumes/:id/download?token=...`.
@@ -51,8 +51,8 @@ The source of truth for anonymous purchases.
 ## 5. Security & Anti-Fraud
 - **Price Integrity:** Price is set server-side; not accepted from client.
 - **Session Locking:** `downloadToken` is tied to `session_secret`.
-- **Webhook Idempotency:** Log `provider_reference_id` to prevent double-processing.
+- **Webhook Idempotency:** Store a unique `(provider, event_id)` in Neon Postgres in the same transaction as the payment transition to prevent double-processing.
 
 ## 6. Engineering Principles
 - **Separation of Concerns:** Use a `PaymentFactory` pattern for provider abstraction.
-- **Atomic Updates:** Status transitions must be atomic.
+- **Atomic Updates:** Payment status, webhook idempotency, derived resume state, and token issuance must be atomic Neon Postgres updates.

@@ -1,9 +1,5 @@
 # FrankieResumeAI
 
-This repository contains the FrankieResumeAI project — a NextJS starter adapted for resume generation and management.
+This repository contains Frankie Resume AI, an AI-assisted resume builder.
 
-To get started, take a look at src/app/page.tsx.
-
-## Database setup
-
-The resume API currently stores drafts and versions in PostgreSQL. Configure `POSTGRES_URL` and create the required tables before using resume persistence or generation. Follow the [database setup guide](docs/database-setup.md).
+The target database is Neon Postgres. Set a server-side `DATABASE_URL` and apply the schema before using resume persistence. See the [database setup guide](docs/database-setup.md). The Neon-only migration, including Firebase removal and Neon Managed Auth rollout, is tracked in the product requirements audit and is not yet complete in the application code.

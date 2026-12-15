@@ -39,7 +39,9 @@ Across all documents, specify acceptance criteria that can be tested; use consis
 - Gemini is the only AI provider.
 - Netlify is the only hosting and deployment platform.
 - Only Franklin Coetzee has an admin account.
-- Google and GitHub use Firebase providers; X.com uses a server-side OAuth adapter.
+- Neon Postgres is the sole target application database; Firebase services and Cloud SQL are not supported target options.
+- Neon Managed Auth with Google and GitHub is the target creator-admin authentication. X.com is deferred pending a reviewed Neon-compatible design.
+- The source still contains Firebase integrations and Cloud SQL/in-memory database fallback code. The Neon-only migration is not complete; do not describe the runtime as Firebase-free until the code, configuration, dependencies, and deployment are migrated and verified.
 - B2B is the primary commercial audience, but MVP functionality is the same anonymous single-resume flow for B2B and B2C.
 - Organization accounts, teams, bulk generation, and enterprise billing are future scope.
 
@@ -83,6 +85,8 @@ Across all documents, specify acceptance criteria that can be tested; use consis
 ### Milestone 1 Exit Gate
 
 The anonymous user can create and edit a resume without a public account, and resume access is constrained by the anonymous owner hash. The implementation is ready to move to Phase 2 after deployment configuration supplies `ANONYMOUS_SESSION_SECRET` and `CLEANUP_SECRET`.
+
+**Neon-only migration note:** The Firebase/Firestore changes referenced in the historical checkpoint above describe existing source changes only. They are not target deployment steps. Firebase services, rules, dependencies, and configuration remain to be removed after Neon Managed Auth and Neon-only database behavior are implemented and verified.
 
 ### Validation Recorded
 
@@ -142,6 +146,8 @@ The implementation of Milestone 2 should now begin in Slice 2.1. The legacy paym
 
 ## Bug-Fix, SEO & Reconciliation Checkpoint (Verified)
 
+This checkpoint predates the Neon-only decision. Any Firebase/Firestore details in its historical implementation notes describe existing code changes, not approved architecture or deployment steps; the Neon migration note and remaining prerequisites below control.
+
 ### Completed & Verified Fixes
 
 - **TypeScript & Build Configuration**: Set `tsconfig.json` `moduleResolution` to `"bundler"` (`@neon/config/v1` resolution fixed) and added `serverExternalPackages: ['@react-pdf/renderer']` in `next.config.ts` so server PDF exports execute via native Node ESM/CJS without bundler reconciler/package-exports errors.
@@ -163,11 +169,11 @@ The implementation of Milestone 2 should now begin in Slice 2.1. The legacy paym
 
 Before deploying to production on Netlify:
 
-1. Provision production PostgreSQL (`POSTGRES_URL`) and run schema migrations.
+1. Provision a Neon project, configure pooled `DATABASE_URL` for runtime and a direct Neon URL for schema migrations, then apply the reviewed schema/migrations.
 2. Configure production secrets in environment variables: `GEMINI_API_KEY`, `ANONYMOUS_SESSION_SECRET`, `CLEANUP_SECRET`, and `ADMIN_IDENTITIES`.
-   Keep `ADMIN_IDENTITIES` available to the server at runtime. Prefer a Firebase UID that does not appear in public site copy, source comments, or metadata.
+   Keep the creator identity allowlist available to the server at runtime and bind it to a verified Neon Managed Auth identity.
 3. Configure payment merchant credentials and webhook secrets for South Africa (`PAYFAST_*`) and International (`PAYPAL_*`, `LEMONSQUEEZY_*`).
-4. Deploy updated `firestore.rules` (`firebase deploy --only firestore:rules`). Note: X.com admin OAuth adapter (`LOGIC_BLUEPRINT_X_AUTH.md`) is explicitly postponed; Google/GitHub Firebase Sign-In handles admin access.
+4. Migrate admin sign-in and authorization to Neon Managed Auth, then remove Firebase app initialization, Firebase Auth/Storage code and dependencies, Firestore rules, and Firebase-specific configuration. X.com remains postponed.
 5. Run final production verification checks against deployed environment variables:
    - Paid export & webhook settlement against sandbox/live provider keys.
    - Live Gemini resume generation with `GEMINI_API_KEY`.

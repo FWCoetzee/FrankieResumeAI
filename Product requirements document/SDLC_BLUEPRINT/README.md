@@ -89,7 +89,7 @@ The lifecycle is successful only if it produces an implementation that satisfies
 - Payment is verified server-side before PDF delivery
 - The product remains accessible without public accounts
 - Admin access is restricted to Franklin Coetzee only
-- The system remains deployable on Netlify + Firebase + Gemini free-tier constraints
+- The target system uses Netlify + Neon Postgres/Managed Auth + Gemini; plan limits and deployment compatibility must be verified before launch
 - The product can be launched without leaking secrets or violating privacy boundaries
 
 ## Out-of-Scope Guardrail

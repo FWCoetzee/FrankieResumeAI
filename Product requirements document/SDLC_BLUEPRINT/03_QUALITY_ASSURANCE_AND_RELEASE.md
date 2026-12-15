@@ -130,7 +130,7 @@ Release readiness requires:
 
 - no secrets committed to the repository
 - secure configuration manager used for all credentials
-- Firebase and Netlify environments configured correctly
+- Neon and Netlify environments configured correctly; no Firebase configuration is required
 - provider webhooks configured and tested
 - admin identity allowlist set and verified
 - legal pages live before public launch

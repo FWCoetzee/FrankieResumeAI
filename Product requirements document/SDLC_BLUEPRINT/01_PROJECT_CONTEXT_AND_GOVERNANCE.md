@@ -11,7 +11,7 @@ The product must not become a general-purpose SaaS app with broad public user ac
 These constraints define the SDLC model:
 
 - Solo developer capacity: around 4 hours per week on average over a 6-month MVP window
-- Free-tier infrastructure: Firebase + Netlify + Gemini free limits
+- Infrastructure target: Neon Postgres/Managed Auth + Netlify + Gemini; verify current plan limits before launch
 - Anonymous access model: no public user account creation
 - Payment-gated PDF export: verified payment before download
 - Strict anti-abuse controls: AI rate limiting and malicious traffic mitigation

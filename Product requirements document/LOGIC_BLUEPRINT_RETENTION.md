@@ -14,21 +14,19 @@ To maintain platform performance and comply with privacy policies by automatical
 | **Admin Audit Logs** | 12 Months | Action time |
 
 ## 3. Implementation Logic (The "Sweeper")
-Since Netlify and Firebase don't have a "Free Tier Cron" that runs every hour, we use two complementary methods:
+Use Neon Postgres expiry timestamps plus a scheduled cleanup job. Neon Postgres is the only application database; do not use Firestore TTL or Firebase for retention.
 
-### Method A: Firestore TTL (Primary)
-- **Logic:** Add an `expiresAt` field to every document.
-- **Benefit:** Firestore deletes these automatically and for free.
-- **Usage:** Resumes, Download Tokens, and Anti-Abuse keys.
-
-### Method B: Scheduled Netlify Function (Secondary)
-- **Logic:** A Netlify Function at `/.netlify/functions/cleanup-cron` protected by an `ADMIN_KEY`.
+### Scheduled Cleanup (Primary)
+- **Logic:** Run a scheduled, authenticated cleanup task that issues bounded SQL deletes against Neon Postgres.
+- **Host:** Netlify Scheduled Function or another explicitly approved scheduler calling the existing protected cleanup endpoint.
 - **Schedule:** Once per day (via Netlify Scheduled Functions).
 - **Tasks:**
-    1.  Delete `support_tickets` where `createdAt < (now - 12 months)`.
-    2.  Delete `audit_logs` where `timestamp < (now - 12 months)`.
-    3.  Summary: Log the number of deleted records to the `audit_logs`.
+    1.  Delete expired anonymous resumes and associated resume versions while preserving payment records.
+    2.  Delete usage records older than their 31-day enforcement period.
+    3.  Delete support tickets and admin audit records only after their approved 12-month retention period.
+    4.  Expire or revoke unused download-token hashes after 15 minutes.
+    5.  Record a minimal cleanup summary in Neon Postgres or protected operational logs.
 
 ## 4. Engineering Safety
 - **Soft Deletes:** (Optional) For the first 3 months post-launch, "Admin Resumes" will be marked `archived` instead of deleted, to allow for manual recovery during the MVP phase.
-- **Batching:** The cleanup function deletes in batches of 500 to stay within Firestore transaction limits and execution time limits.
+- **Batching:** Bound SQL cleanup batches to stay within Netlify execution limits and avoid long-running locks. Never delete financial transaction records as a cascade of resume-content cleanup.

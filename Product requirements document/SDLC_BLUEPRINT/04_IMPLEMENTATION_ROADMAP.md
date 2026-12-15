@@ -103,7 +103,7 @@ Protect the service from abusive AI usage and prevent the Gemini free tier from 
 **Tasks**
 
 - implement the anonymous device or identity fingerprinting approach
-- create the usage record collection and schema in Firestore
+- create the usage record tables and schema in Neon Postgres
 - store minimal, expiring usage metadata only
 - link request identity to session, IP, and device data without exposing sensitive details
 

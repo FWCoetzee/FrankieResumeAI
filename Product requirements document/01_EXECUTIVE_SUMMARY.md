@@ -7,8 +7,8 @@
 - **Developer:** Franklin Coetzee with AI assistance
 - **Source Attribution:** Every newly written source-code file begins with a creator comment containing Franklin Coetzee's name, ID number, email, and AI assistance credit.
 - **Timeline:** 6-month MVP (once per week, ~4 hours/week = ~100 hours total)
-- **Budget:** Free tier only (Google Gemini and Firebase free tiers)
-- **Architecture:** Next.js 15 + Firebase + Genkit with Google Gemini
+- **Budget:** Free-tier infrastructure where practical; confirm current Neon and Gemini plan limits before launch
+- **Architecture:** Next.js 15 + Neon Postgres + Genkit with Google Gemini
 - **Target:** Primarily global B2B, with B2C available as a secondary channel; South African niche focus
 - **Hosting:** Netlify only
 
@@ -37,11 +37,13 @@ Frankie Resume AI is an **AI-powered resume builder** targeting businesses and o
 - **Implication:** Use the Gemini free tier efficiently and optimize for speed + cost
 - **Strategy:** Use Gemini for bulk generation, cache prompts, avoid real-time personalization
 
-### 3. **Infrastructure: Free Tier Stack**
-- Firebase (Auth + Firestore + Storage): Free tier sufficient for <50k active users
-- Netlify (Next.js hosting): Free tier for 100 req/sec
-- **Implication:** No custom backend infrastructure needed
-- **Strategy:** Serverless-first, rely on Firebase for database + auth
+### 3. **Infrastructure: Neon-Only Data and Identity Platform**
+- Neon Postgres is the sole application database for resumes, versions, AI usage, payment transactions, support tickets, and admin audit data.
+- Neon Managed Auth is the target identity provider for creator-only admin access.
+- Firebase/Firestore, Firebase Authentication, Firebase Storage, and Google Cloud SQL are not part of the target architecture.
+- Netlify remains the application host and Google Gemini remains the AI provider.
+- **Implication:** Application persistence and admin identity must use Neon-backed services; no Firestore, Cloud SQL, or in-memory production fallback is allowed.
+- **Strategy:** Use a pooled Neon connection for application traffic and a direct connection for schema migrations. Preserve server-side ownership checks and payment verification.
 
 ### 4. **Monetization: Payment-Gated PDF Export (No Subscription Wall)**
 - Resume building with Gemini and resume/CV preview are available anonymously without a user account or subscription sign-up
@@ -70,7 +72,7 @@ Frankie Resume AI is an **AI-powered resume builder** targeting businesses and o
 - Return HTTP `429` with a neutral retry message when a limit is reached; do not expose internal quota details
 - Temporarily block identities that repeatedly rotate requests, send malformed payloads, or trigger abuse thresholds; provide an error-reporting path for legitimate users
 - Store only the minimum identifiers and usage counters needed for enforcement, with automatic expiry of anonymous rate-limit records
-- **Admin access:** A private admin dashboard is available only to creator Franklin Coetzee through verified Google, GitHub, or X.com social login. Google and GitHub use Firebase providers; X.com uses a server-side OAuth adapter when native Firebase support is unavailable.
+- **Admin access:** A private admin dashboard is available only to creator Franklin Coetzee through verified social identity and a server-side allowlist. Google and GitHub are the initial Neon Managed Auth providers. X.com support is deferred until a secure Neon-compatible identity/session design is selected; do not use Firebase as a fallback.
 - The resume preview page must always display this notice near the AI generation and preview controls: **"To protect the service from abuse by malicious users and automated bots, AI generation is rate-limited. Please submit requests responsibly. If you believe you have been limited in error, report the issue here."**
 
 ---
@@ -79,7 +81,7 @@ Frankie Resume AI is an **AI-powered resume builder** targeting businesses and o
 
 ### ✅ COMPLETE (Ready to Use)
 - **Frontend:** Resume form, preview, templates (Modern, Minimalist, Creative)
-- **Auth:** Firebase Authentication for Franklin Coetzee's admin account only (Google, GitHub, and X.com)
+- **Auth:** Current source still initializes Firebase services; migration to Neon Managed Auth for creator admin access is pending. No public authentication is required.
 - **Resume Schema:** Well-defined Zod schemas for forms, resume data, AI output
 - **AI Integration:** Genkit setup for Google Gemini (structure exists, flows need work)
 - **UI Components:** Radix UI + Tailwind CSS fully integrated

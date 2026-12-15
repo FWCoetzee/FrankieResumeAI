@@ -22,14 +22,14 @@ We never store the raw `session_secret` in the database. Instead, we use a one-w
 1.  **Incoming Request:** Visitor sends a request to `/api/resumes/save` with the `__gr_session` cookie.
 2.  **Server Verification:** The server verifies the signature of the cookie.
 3.  **Hashing:** The server computes `owner_hash = SHA-256(session_secret + SERVER_SALT)`.
-4.  **Firestore Storage:**
-    - The Resume document is stored with an `ownerHash` field.
-    - An `expiresAt` field is set to `now() + 24 hours`.
+4.  **Neon Postgres Storage:**
+    - The resume row is stored with an `owner_hash` field.
+    - An `expires_at` timestamp is set to `now() + 24 hours`.
 
 ### Why this approach?
 - **Privacy:** Even if the database is leaked, the `ownerHash` cannot be reversed to find the original session secret.
 - **Statelessness:** The server doesn't need to keep a "sessions" table. Identity is verified on-the-fly from the cookie.
-- **Cost-Effectiveness:** We leverage Firestore's built-in TTL (Time-To-Live) index on `expiresAt` to handle data cleanup for free.
+- **Database:** Neon Postgres is the sole application database. Use indexed expiry timestamps and scheduled SQL cleanup; do not add Firestore or a second persistence store.
 
 ## 4. API Authorization Logic (The "Gatekeeper")
 Every request to a resume-specific endpoint (`GET`, `PUT`, `DELETE`, `GENERATE`) must follow this logical sequence:
@@ -40,7 +40,7 @@ Every request to a resume-specific endpoint (`GET`, `PUT`, `DELETE`, `GENERATE`)
 
 ## 5. Session Extension (The "Rolling Window")
 To provide a better UX, the session should be "sliding."
-- **Logic:** Every time a user successfully saves or updates their resume, the server issues a fresh cookie with a new 24-hour expiry and updates the `expiresAt` field in Firestore.
+- **Logic:** Every time a user successfully saves or updates their resume, the server renews the 24-hour inactivity expiry in Neon Postgres and refreshes the session cookie, subject to the 7-day absolute session lifetime.
 - **Constraint:** We will hard-cap the total life of an anonymous session to 7 days to prevent "forever sessions" without an account.
 
 ## 6. Engineering Edge Cases

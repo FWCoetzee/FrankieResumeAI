@@ -1,25 +1,18 @@
-# Database Deployment Checklist
+# Neon Database Deployment Checklist
 
-This document outlines the remaining steps required to transition from the local in-memory database fallback to a production-ready PostgreSQL environment.
+This checklist replaces the retired Google Cloud SQL deployment plan. Neon Postgres is the sole supported application database.
 
-## 🚨 Critical Action Items for Production
-The app currently uses a `pg-mem` fallback in `src/lib/db.ts` when no environment variables are found. This is for **development only** and does not persist data.
+## Production setup
 
-### 1. Provision Cloud SQL
-- [ ] Create a PostgreSQL 15 instance in Google Cloud SQL.
-- [ ] Create a dedicated database (e.g., `frankie_resume_db`).
-- [ ] Set a strong root password.
-- [ ] Configure Authorized Networks (or use Cloud SQL Proxy) to allow the App Hosting environment to connect.
+- [ ] Select or create the approved Neon project and production branch.
+- [ ] Configure the pooled Neon URL as server-side `DATABASE_URL` for application traffic.
+- [ ] Configure the direct Neon URL as `DATABASE_URL_UNPOOLED` for schema migrations.
+- [ ] Apply reviewed schema/migrations to the production branch using the direct URL.
+- [ ] Verify `resumes`, `resume_versions`, payment, AI usage, support, and admin audit tables and indexes.
+- [ ] Configure backup/recovery expectations and data retention with the production plan.
+- [ ] Add a deployment health check that fails when Neon is unreachable or the required schema is missing.
+- [ ] Remove the Google Cloud SQL connector and production in-memory fallback from the application.
+- [ ] Restrict the in-memory database to explicit local/test use and verify schema parity in tests.
+- [ ] Complete Firebase service removal and migrate creator-admin authentication to Neon Managed Auth before claiming a Firebase-free deployment.
 
-### 2. Bootstrap Schema
-- [ ] Execute the SQL commands found in `database/schema.sql` against the live instance.
-- [ ] Verify that `resumes` and `resume_versions` tables are created with correct indexes.
-
-### 3. Configure Environment Variables
-Add the following to the production environment (Secret Manager / App Hosting):
-- `POSTGRES_URL=postgres://postgres:PASSWORD@PUBLIC_IP/frankie_resume_db`
-
-## How to Verify
-Once configured, the app should no longer log:
-`"No Postgres environment is configured. Falling back to an in-memory PostgreSQL database..."`
-and data created in the editor should persist across server restarts.
+Never commit database URLs or paste them into issue reports or chat. Do not use pooled connections for schema migrations.

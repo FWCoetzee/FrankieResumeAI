@@ -1,32 +1,17 @@
-# Logic Blueprint: X.com (Twitter) Admin Adapter
+# Deferred Design: X.com Admin Authentication
 
-## 1. Goal
-To allow Franklin (Admin) to authenticate using X.com when native Firebase support is unavailable or preferred, ensuring only his specific X identity grants access.
+## 1. Status
 
-## 2. PKCE OAuth 2.0 Flow (Server-Side)
-Because this is for admin access, we use a secure server-side flow rather than a client-side popup.
+X.com sign-in is not part of the initial Neon-only admin authentication path. Neon Managed Auth with Google and GitHub is the initial target. Revisit X.com only after documenting and reviewing a Neon-compatible server-side identity/session design.
 
-### Logic Steps:
-1.  **Authorization Request:** 
-    - Admin clicks "Sign in with X".
-    - Server generates a `code_verifier` and `state`.
-    - Redirects to `https://twitter.com/i/oauth2/authorize` with `code_challenge` and `offline.access` scopes.
-2.  **Callback Processing:**
-    - X redirects back to `/api/auth/callback/x`.
-    - Server verifies the `state` to prevent CSRF.
-    - Server exchanges the `code` for an `access_token` using the `code_verifier`.
-3.  **Identity Verification:**
-    - Server calls `GET https://api.twitter.com/2/users/me`.
-    - Server extracts the immutable `id` (e.g., `12345678`) and `username` (e.g., `@franklin`).
-4.  **Allowlist Match:**
-    - Server checks if `x_id` matches the value in `ADMIN_IDENTITIES_X`.
-5.  **Firebase Session Grant:**
-    - If it matches, the Server uses the **Firebase Admin SDK** to call `admin.auth().createCustomToken(uid)`.
-    - This token is returned to the client.
-6.  **Client Sign-in:**
-    - The client-side Firebase SDK calls `signInWithCustomToken(token)`, establishing the authenticated admin session.
+## 2. Deferred Requirements
 
-## 3. Security Requirements
-- **State Persistence:** The `state` and `code_verifier` are stored in a short-lived (10 min), signed, HttpOnly cookie.
-- **Provider Binding:** Once authenticated via X, the Firebase user is tagged with a custom claim `admin: true`.
-- **Credential Safety:** X.com Client ID and Client Secret reside only in Netlify environment variables.
+If X.com is reconsidered, any proposed PKCE OAuth 2.0 flow must:
+
+1. Use server-side PKCE, state verification, secure temporary cookies, and immutable X account ID allowlisting.
+2. Never create Firebase users, Firebase custom tokens, or Firebase sessions.
+3. Establish a server-verified session with an explicitly reviewed Neon-compatible auth design; an X callback alone must not grant admin access.
+4. Keep X credentials server-side and exclude provider tokens from logs.
+5. Apply the same deny-by-default authorization and audit model as the initial Neon Managed Auth providers.
+
+This design remains unresolved and is not launch-enabled. Do not retain Firebase as a fallback.

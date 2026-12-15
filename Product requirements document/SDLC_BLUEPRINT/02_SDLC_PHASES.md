@@ -68,8 +68,8 @@ Convert requirements into a deployable, narrow, and secure technical blueprint.
 
 - Next.js app router and public-facing pages
 - anonymous session ownership through secure server-managed cookies and session checks
-- Firestore-based resume data storage with expiry rules
-- Firebase Auth for creator admin only
+- Neon Postgres as the sole application database, with expiry and cleanup rules
+- Neon Managed Auth for creator admin only (Google/GitHub initial target)
 - Genkit + Google Gemini for AI generation
 - server-side payment verification with provider-specific states
 - storage and audit logging boundaries

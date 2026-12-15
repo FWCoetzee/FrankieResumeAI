@@ -14,7 +14,7 @@ The purpose is not to add new product scope. It is to ensure that the product de
 
 The project must define, in advance, the configuration needed for all launch-critical integrations:
 
-- Firebase configuration for public and admin environments
+- Neon Postgres connection and Neon Managed Auth configuration for admin access
 - Netlify deployment configuration
 - Google Gemini access and quota tracking
 - payment provider credentials and webhook configuration

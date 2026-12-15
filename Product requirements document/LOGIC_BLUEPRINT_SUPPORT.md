@@ -17,7 +17,7 @@ Since the user is anonymous, we must "contextualize" their error report without 
 4.  **Security Check:**
     - The API verifies that the `ownerHash` in the report matches the `__gr_session` cookie.
     - Rate limit: 1 report per session per 10 minutes (prevents spam).
-5.  **Storage:** Report is saved to a `support_tickets` collection in Firestore.
+5.  **Storage:** Report is saved to the `support_tickets` table in Neon Postgres.
 
 ## 3. Admin Resolution Logic
 1.  **Notification:** (Optional) Franklin receives an email alert for new tickets.
@@ -29,5 +29,5 @@ Since the user is anonymous, we must "contextualize" their error report without 
 
 ## 4. Privacy & Compliance
 - **Data Minimization:** Only store the email if provided. 
-- **Encryption:** Emails are stored at rest (Firestore default).
+- **Encryption:** Store only necessary support data in Neon Postgres and rely on the configured provider's encryption at rest; do not duplicate reports in Firebase.
 - **Auto-Expiry:** Tickets are deleted after 12 months (Retention Policy).

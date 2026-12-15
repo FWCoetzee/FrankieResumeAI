@@ -88,6 +88,7 @@ export default function RootLayout({
                   <Link href="/pricing" className="text-muted-foreground transition-colors hover:text-foreground">Pricing</Link>
                   <Link href="/faq" className="hidden sm:inline text-muted-foreground transition-colors hover:text-foreground">FAQ</Link>
                   <Link href="/about" className="hidden md:inline text-muted-foreground transition-colors hover:text-foreground">About</Link>
+                  <Link href="/testimonials" className="hidden lg:inline text-muted-foreground transition-colors hover:text-foreground">Testimonials</Link>
                   <Link href="/contact" className="hidden md:inline text-muted-foreground transition-colors hover:text-foreground">Contact</Link>
                 </nav>
               </div>
@@ -100,6 +101,7 @@ export default function RootLayout({
                 <p>Frankie Resume AI — Created by Franklin Coetzee</p>
                 <nav className="flex flex-wrap items-center gap-6">
                   <Link href="/about" className="hover:text-foreground transition-colors">About</Link>
+                  <Link href="/testimonials" className="hover:text-foreground transition-colors">Testimonials</Link>
                   <Link href="/contact" className="hover:text-foreground transition-colors">Contact</Link>
                   <Link href="/privacy" className="hover:text-foreground transition-colors">Privacy Policy</Link>
                   <Link href="/terms" className="hover:text-foreground transition-colors">Terms of Service</Link>

@@ -1,36 +1,36 @@
-# PostgreSQL Setup
+# Neon Postgres Setup
 
-The current resume API uses PostgreSQL via the `pg` package. This guide describes the database contract implemented by the API routes; it does not provision a database for you.
+Neon Postgres is the sole supported target database. The current resume API uses PostgreSQL via the `pg` package. This guide covers Neon configuration; it does not provision a Neon project for you.
 
 ## Requirements
 
-- A reachable PostgreSQL database. PostgreSQL 12 or later is recommended.
-- A database role allowed to create the schema during initial setup and to read/write resume records at runtime.
-- `psql` if applying the schema from a terminal, or access to the database provider's SQL editor.
+- A Neon project and reachable Postgres endpoint.
+- A database role allowed to create the schema during initial setup and to read/write records at runtime.
+- `psql` if applying the schema from a terminal, or access to the Neon SQL Editor.
 
-The API requires a server-side `POSTGRES_URL` connection string. It must not be prefixed with `NEXT_PUBLIC_`, committed, or exposed to browser code. Keep it in the ignored local `.env` file for development and in the hosting platform's server-side secret/environment configuration for deployments:
+The application accepts `DATABASE_URL` (preferred) or the legacy `POSTGRES_URL`. Set the Neon pooled connection string as server-side `DATABASE_URL` for runtime traffic. It must not be prefixed with `NEXT_PUBLIC_`, committed, or exposed to browser code. Keep it in the ignored local `.env` file for development and in Netlify's server-side environment configuration for deployments:
 
 ```dotenv
-POSTGRES_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE
+DATABASE_URL=******NEON_POOLED_HOST/DATABASE?sslmode=require
 ```
 
-Use the connection string supplied by your PostgreSQL provider. Do not commit the real value or paste it into issue reports or chat. The application reads `.env` through Next.js when it starts; restart the dev server after changing it.
+Use the pooled URL supplied by Neon for application traffic. Use the direct (non-pooled) Neon URL for applying schema changes and migrations; do not use the pooled URL for migration commands. Do not commit the real value or paste it into issue reports or chat. The application reads `.env` through Next.js when it starts; restart the dev server after changing it.
 
-## Create The Schema
+## Create the Schema
 
-Apply [`database/schema.sql`](../database/schema.sql) once to a new database. From a shell where `POSTGRES_URL` is already available as an environment variable, run:
+Apply [`database/schema.sql`](../database/schema.sql) to a new Neon database. From a shell where the direct Neon connection string is available as `DATABASE_URL_UNPOOLED`, run:
 
 ```sh
-psql "$POSTGRES_URL" -v ON_ERROR_STOP=1 -f database/schema.sql
+psql "$DATABASE_URL_UNPOOLED" -v ON_ERROR_STOP=1 -f database/schema.sql
 ```
 
-Alternatively, open `database/schema.sql` in your database provider's SQL editor and execute the whole file. The file creates the `resumes` and `resume_versions` tables, constraints, and indexes used by the current API. It is safe to re-run against the same schema; it is an initial bootstrap, not a versioned migration system. Put future schema changes in reviewed, ordered migration files rather than editing a deployed schema by hand.
+Alternatively, open `database/schema.sql` in the Neon SQL Editor and execute the whole file. The file creates the tables, constraints, and indexes used by the current API. It is an initial bootstrap, not a versioned migration system. Put future schema changes in reviewed, ordered migration files rather than editing a deployed schema by hand.
 
-The API connects with TLS enabled and currently sets `rejectUnauthorized: false` in [`src/lib/db.ts`](../src/lib/db.ts). Use a trusted PostgreSQL provider and review certificate verification before production; this setting encrypts the connection but does not verify the server certificate. A local PostgreSQL server without TLS will not work with the current connection helper unless that helper is changed.
+The API connects with TLS enabled and currently sets `rejectUnauthorized: false` in [`src/lib/db.ts`](../src/lib/db.ts). Review certificate verification before production; this setting encrypts the connection but does not verify the server certificate.
 
-## Verify The Connection
+## Verify the Connection
 
-1. Set `POSTGRES_URL` in `.env` and restart `npm run dev`.
+1. Set Neon `DATABASE_URL` in `.env` and restart `npm run dev`.
 2. Open `http://localhost:9002/editor/new` once. The middleware creates the anonymous session cookie used to own drafts.
 3. Check the read-only resume-list endpoint with that browser session at `http://localhost:9002/api/resumes`. An empty database should return `[]`; a database/configuration problem should be visible in the server log.
 4. To test persistence, fill and review a resume, then choose **Generate with AI**. This creates a draft and calls the configured AI providers; generation can incur provider usage charges. Do not use this as a database-only smoke test.
@@ -42,7 +42,7 @@ curl -sS -c /tmp/frankieresume-cookies.txt http://localhost:9002/editor/new -o /
 curl -i -b /tmp/frankieresume-cookies.txt http://localhost:9002/api/resumes
 ```
 
-The first API request without a cookie may return `401` while middleware issues the session cookie. Retry with the cookie; a `500` and a server log mentioning `POSTGRES_URL` means the server was started without the required connection setting.
+The first API request without a cookie may return `401` while middleware issues the session cookie. Retry with the cookie; a server log mentioning missing database configuration means the server was started without a supported PostgreSQL connection setting.
 
 ## Current Data Lifecycle
 
@@ -50,6 +50,7 @@ The first API request without a cookie may return `401` while middleware issues 
 - List and ownership queries exclude expired or soft-deleted records.
 - Generation and edit operations append to `resume_versions` and move `resumes.current_version_id` to the new version.
 - Current API updates do not extend `expires_at`, and no scheduled job physically deletes expired records. The 24-hour value is therefore an access-expiry filter, not a complete cleanup system.
-- The project contains earlier Firestore/TTL design documents. Those describe a planned architecture and do not match the PostgreSQL implementation currently used by the resume API.
+- Neon Postgres is the only supported persistence target. Firebase/Firestore and Google Cloud SQL are not supported architecture alternatives.
+- The application code still has an unrestricted in-memory fallback when database URLs are absent and Cloud SQL connector support; restrict memory mode to explicit tests and remove Cloud SQL in the tracked Neon-only implementation work before production.
 
-Before production, define and test a retention cleanup job, verify provider backup/deletion settings, and reconcile the older Firestore requirements with the active PostgreSQL implementation.
+Before production, define and test a retention cleanup job, verify Neon backup/deletion settings, restrict in-memory database use to explicit tests, and complete the Firebase Auth/Storage removal and Neon Managed Auth migration.

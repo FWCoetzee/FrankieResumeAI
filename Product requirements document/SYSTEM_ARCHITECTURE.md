@@ -4,6 +4,10 @@
 
 This document outlines the system architecture and design decisions for FrankieResumeAI, focusing on scalability, performance, and maintainability within the constraints of a solo-developer project using Netlify hosting and free-tier services.
 
+## Platform Decision: Neon Only
+
+Neon Postgres is the sole application database. Neon Managed Auth is the target for creator-only Google/GitHub admin authentication. Firebase (including Firestore, Firebase Auth, and Firebase Storage) and Google Cloud SQL are not supported platform options. The source code still contains Firebase integrations and the database connection still needs production Neon configuration; this document describes the target, not a completed migration. X.com admin login is deferred. No user-uploaded file storage is required in the MVP: static assets stay in the application and generated PDFs are streamed to the user.
+
 ## High-Level Architecture
 
 ```
@@ -18,11 +22,11 @@ This document outlines the system architecture and design decisions for FrankieR
 │              (/api/resumes, /api/generate, etc.)                │
 └────────────────────┬──────────────────────────┬─────────────────┘
                      │                          │
-         ┌───────────▼────────────┐  ┌───────────▼────────┐  ┌───────────▼────────┐
-         │   Firebase Services    │  │    PostgreSQL     │  │    AI Services     │
-         │  - Auth               │  │  - Resume records │  │  - Google Gemini   │
-         │  - Storage (Files)    │  │  - Version history│  │  - Genkit (SDK)    │
-         └───────────────────────┘  └────────────────────┘  └────────────────────┘
+         ┌──────────────────────┐  ┌──────────────────────┐  ┌─────────────────────┐
+         │    Neon Platform     │  │    Neon Postgres     │  │    AI Services      │
+         │  - Managed Auth      │  │  - Resume records    │  │  - Google Gemini    │
+         │  - Admin identity    │  │  - Payments/usage    │  │  - Genkit (SDK)     │
+         └──────────────────────┘  └──────────────────────┘  └─────────────────────┘
 ```
 
 ## Core Components
@@ -44,12 +48,12 @@ This document outlines the system architecture and design decisions for FrankieR
 - Anonymous visitor workflow; no public user-account UI
 - Public About and Contact pages
 - Public Privacy and Terms pages
+- Dedicated Features, Pricing, FAQ, About, and Testimonials pages; the landing page links to these pages rather than duplicating their detailed content
 - Payment UI for PDF export
 - PDF download only after verified payment
 - Error-reporting link for failed payment or download flows
 - Visible AI rate-limit notice on the resume preview page
-- Use `Background/Frankie resume ai background_preview.jpeg` as the background for the resume preview page
-- Use `Background/Frankie resume ai background_downloadpdf.jpeg` as the background for the landing page
+- Apply the shared page-background and text-contrast rules in [UI_UX_BLUEPRINT.md](UI_UX_BLUEPRINT.md): `Background/Preview.jpeg` is the default across the site; `Background/Downloadpdf.jpeg` is reserved for payment, PDF download, and admin pages.
 
 ### 2. API Layer (Next.js Routes)
 
@@ -77,14 +81,14 @@ This document outlines the system architecture and design decisions for FrankieR
 
 ### 3. Database Layer (Current Implementation: PostgreSQL)
 
-The active resume API uses PostgreSQL through the `pg` package and the server-only `POSTGRES_URL` connection string. The bootstrap schema is maintained in `database/schema.sql`; setup and local smoke-test instructions are in `docs/database-setup.md`.
+The active resume API uses PostgreSQL through the `pg` package. Its connection helper accepts `DATABASE_URL` (preferred for Neon) and legacy `POSTGRES_URL`, but still includes Cloud SQL and in-memory fallback paths that must be removed before launch. Use pooled Neon `DATABASE_URL` for application traffic and a direct connection for schema migrations. The bootstrap schema is maintained in `database/schema.sql`; setup and local smoke-test instructions are in `docs/database-setup.md`.
 
 - `resumes` stores the anonymous owner hash, title, template, status, active version pointer, soft-delete flag, and expiry timestamp.
 - `resume_versions` stores each resume content snapshot as JSONB and links it to its source version when applicable.
 - API queries filter resume access by the owner hash derived from the `__gr_session` cookie.
 - Expired records are excluded from list and ownership queries. Automatic physical deletion is not currently implemented.
 
-The Firestore collections and TTL approach described in earlier project materials are not the persistence implementation used by the current resume API. Reconcile those future product requirements separately before switching or expanding the storage architecture.
+Neon Postgres is the only supported persistence target. Do not add Firestore collections, Cloud SQL, or production in-memory fallback. Keep payment records independent from resume expiry so cleanup cannot erase financial history.
 
 **Anonymous session model:**
 - On the first resume-builder request, issue a cryptographically random session ID in a Secure, HttpOnly, SameSite cookie.
@@ -97,15 +101,14 @@ The Firestore collections and TTL approach described in earlier project material
 - Clearing cookies, changing devices, or allowing the session to expire means the visitor cannot recover the draft; the UI must state this limitation before generation.
 - Do not use an email address or social login to recover anonymous drafts.
 
-### 4. Authentication Layer (Firebase Auth)
+### 4. Authentication Layer (Neon Managed Auth)
 
-**Service:** Firebase Authentication
+**Service:** Neon Managed Auth
 
 **Supported Methods:**
 - No public user authentication
-- Admin-only Google OAuth 2.0
-- Admin-only GitHub OAuth
-- Admin-only X.com OAuth
+- Admin-only Google OAuth 2.0 and GitHub OAuth (target; configure and verify before release)
+- X.com is deferred; do not use Firebase or an unreviewed custom session as a fallback
 
 **Security Measures:**
 - HTTPS only
@@ -113,20 +116,20 @@ The Firestore collections and TTL approach described in earlier project material
 - CORS configuration
 - Rate limiting on admin authentication endpoints
 - No public signup, password reset, or end-user login flow
+- Enforce creator identity allowlisting and server-side authorization on every admin operation
 
 ### 4.1 Creator Admin Dashboard
 
 **Owner:** Franklin Coetzee only
 
-**Sign-in methods:** Google, GitHub, and X.com social login.
+**Sign-in methods:** Google and GitHub through Neon Managed Auth. X.com is deferred.
 
 **Requirements:**
 - Provide a dedicated admin sign-in page with buttons for Google, GitHub, and X.com.
 - A successful social login must not automatically grant administrator access.
-- Grant the admin role only when the verified Firebase account matches Franklin Coetzee's configured allowlisted identity or identities.
+- Grant the admin role only when the verified Neon Auth identity matches Franklin Coetzee's configured allowlisted identity or identities.
 - Maintain a separate allowlist entry for each provider and verify the provider's immutable subject/user ID, with email as a secondary check only.
-- Implement X.com through a server-side OAuth adapter and exchange only verified identity claims for the admin session. Google and GitHub may use Firebase's standard OAuth providers.
-- Store the allowlist and provider configuration in server-side environment variables or secure Firebase configuration; never expose them in client code.
+- Use Neon Managed Auth for Google and GitHub. Keep the allowlist and provider configuration in server-side deployment configuration; never expose them in client code.
 - Protect every admin page, API route, and server action with server-side role checks and redirect unauthorized users away from the dashboard.
 - Use a secure session with automatic expiry, sign-out, CSRF protection, and audit logging for admin actions.
 - Deny access by default when provider identity verification, email verification, or allowlist matching fails.
@@ -176,7 +179,7 @@ The Firestore collections and TTL approach described in earlier project material
 - The creator's public contact email may appear on the Contact page and support forms.
 - Keep the ID number, provider identity allowlist, OAuth secrets, payment credentials, and Gemini credentials in secure server-side configuration only.
 - Do not send payment credentials, OAuth tokens, or unnecessary identity data to Gemini.
-- Because source headers contain the creator ID number by requirement, keep the source repository private permanently. Never commit API keys, OAuth secrets, payment credentials, or other secrets; store them only in secure Netlify/Firebase environment configuration.
+- Because source headers contain the creator ID number by requirement, keep the source repository private permanently. Never commit API keys, OAuth secrets, payment credentials, or other secrets; store them only in secure Netlify/Neon environment configuration.
 
 ### 4.3 MVP Commercial Scope
 
@@ -222,7 +225,7 @@ All limits are enforced by the server before calling Gemini. Client-side counter
 | Maximum output | 4,000 tokens | 4,000 tokens |
 
 **Enforcement rules:**
-- Identify the creator admin session by verified Firebase identity; identify visitors with a privacy-conscious combination of IP and expiring device token.
+- Identify the creator admin session by verified Neon Managed Auth identity; identify visitors with a privacy-conscious combination of IP and expiring device token.
 - Apply the strictest applicable limit across admin identity, IP address, device token, and global Gemini quota.
 - Use an atomic counter or transaction so simultaneous requests cannot bypass limits.
 - Reserve a generation slot before calling Gemini and release or mark it complete after the provider response.
@@ -242,14 +245,11 @@ All limits are enforced by the server before calling Gemini. Client-side counter
 - Include a working report link for users who believe they were limited or blocked incorrectly.
 - Recommended copy: "To protect the service from abuse by malicious users and automated bots, AI generation is rate-limited. Please submit requests responsibly. If you believe you have been limited in error, report the issue here."
 
-### 6. File Storage Layer (Firebase Storage)
+### 6. File Handling
 
-**Service:** Firebase Cloud Storage
-
-**Use Cases:**
-- Anonymous resume exports (PDF)
-- Template assets
-- Backup storage
+- The MVP does not require user-uploaded file storage or a separate object-storage service.
+- Keep static template and background assets in the application.
+- Generate paid PDFs server-side only after payment verification and stream the result to the user; do not persist exports unless a separately approved requirement is added.
 
 ### 7. Payment and PDF Export Layer
 
@@ -292,7 +292,7 @@ Terminal states are `cancelled`, `failed`, `expired`, and `paid_export_failed`.
    ↓
 2. API validates input (POST /api/resumes)
    ↓
-3. Store in Firestore with a temporary anonymous session ID
+3. Store in Neon Postgres with a temporary anonymous session ID
    ↓
 4. Return resumeId to client
    ↓
@@ -306,7 +306,7 @@ Terminal states are `cancelled`, `failed`, `expired`, and `paid_export_failed`.
    ↓
 2. Send prompt to API (POST /api/resumes/:id/generate)
    ↓
-3. API fetches resume from Firestore
+3. API fetches resume from Neon Postgres
    ↓
 4. Prepare structured prompt with resume context
    ↓
@@ -314,7 +314,7 @@ Terminal states are `cancelled`, `failed`, `expired`, and `paid_export_failed`.
    ↓
 6. Stream response back to client
    ↓
-7. Optional: Save generated content to Firestore
+7. Optional: Save generated content to Neon Postgres
 ```
 
 ### PDF Export and Payment Flow
@@ -338,21 +338,21 @@ Terminal states are `cancelled`, `failed`, `expired`, and `paid_export_failed`.
 ## Scalability Considerations
 
 ### Current Constraints
-- Firebase free tier: ~50k concurrent connections, sufficient for MVP
-- Netlify free tier: 100 req/sec
-- Google Gemini free tier: 60 req/min, 2M tokens/month
+- Verify current Neon plan, connection, compute, and storage limits before launch; do not rely on outdated free-tier estimates.
+- Netlify plan and execution limits must be confirmed for the selected deployment.
+- Google Gemini quotas and pricing must be verified against the active project configuration.
 
 ### Scaling Strategy (Post-MVP)
 
 **Phase 1: Optimize Within Free Tier**
-- Implement caching (Redis via Firebase or Upstash)
+- Implement caching only if justified; any cache is not a database-of-record or replacement for Neon Postgres.
 - Optimize query patterns
 - Reduce API payload sizes
 
 **Phase 2: Paid Tier Upgrade**
-- Firebase: Pay-as-you-go model
+- Neon: Select a plan based on measured production usage and required recovery/retention guarantees.
 - Continue hosting on Netlify with the appropriate plan
-- Scale Firebase services as usage grows
+- Scale Neon compute and storage as usage grows
 
 ## Performance Optimization
 
@@ -363,11 +363,11 @@ Terminal states are `cancelled`, `failed`, `expired`, and `paid_export_failed`.
 - Lazy-load resume templates, PDF libraries, charts, and admin dashboard modules.
 - Send only the minimum resume context required to Gemini and enforce the documented input/output token caps.
 - Cache safe, non-personalized responses and avoid caching resume content, payment state, or admin data in shared caches.
-- Use Firestore transactions for session ownership, AI usage counters, and payment state transitions.
+- Use Neon Postgres transactions and constraints for session ownership, AI usage counters, webhook idempotency, and payment state transitions.
 - Delete expired anonymous resumes and temporary payment data automatically.
 - Generate the PDF only after verified payment and avoid storing the generated file longer than necessary.
 - Optimize images and fonts, prevent layout shifts, and measure Core Web Vitals on mobile and desktop.
-- Monitor Gemini token usage, Firestore reads/writes, Netlify execution time, PDF generation time, payment failures, and error-report volume.
+- Monitor Gemini token usage, Neon query latency/connections, Netlify execution time, PDF generation time, payment failures, and error-report volume.
 - Set alerts for rising latency, repeated payment failures, Gemini quota usage, and storage growth before free-tier limits are reached.
 - Run a production build and typecheck before deployment; do not treat development-server performance as production performance.
 
@@ -393,7 +393,7 @@ Terminal states are `cancelled`, `failed`, `expired`, and `paid_export_failed`.
 
 ### Authentication & Authorization
 - JWT tokens for API security
-- Row-level security (RLS) in Firestore
+- Enforce session ownership in server-side queries and authorization checks; use Neon/Postgres constraints and database roles for defense in depth.
 - Session isolation (each visitor can access only their current temporary resume data)
 - Admin access is deny-by-default and requires a verified creator identity allowlist match
 - Enforce admin authorization server-side on every dashboard route and administrative API
@@ -401,12 +401,12 @@ Terminal states are `cancelled`, `failed`, `expired`, and `paid_export_failed`.
 
 ### Data Protection
 - Encryption in transit (HTTPS)
-- Encryption at rest (Firebase default)
+- Encryption at rest through Neon and the configured hosting provider
 - Secure environment variables (.env.local)
 - API key rotation strategy
 
 ### Monitoring & Logging
-- Firebase Console monitoring
+- Neon and Netlify monitoring
 - Error tracking (consider Sentry integration)
 - Audit logging for sensitive operations
 - Monitor AI requests per minute, daily and monthly quota usage, rejected requests, HTTP 429 responses, concurrent generations, token usage, and identity blocks
@@ -437,9 +437,9 @@ Terminal states are `cancelled`, `failed`, `expired`, and `paid_export_failed`.
 ### Hosting
 - **Frontend:** Netlify (Next.js optimized)
 - **API:** Netlify Functions / Next.js API Routes
-- **Database:** Firebase Firestore
-- **Auth:** Firebase Authentication for creator admin only
-- **Storage:** Firebase Cloud Storage
+- **Database:** Neon Postgres (sole application database)
+- **Auth:** Neon Managed Auth for creator admin only (Google/GitHub initial target)
+- **Storage:** No user-file storage in MVP; static assets in the app, generated PDFs streamed
 
 ### CI/CD Pipeline
 - Netlify continuous deployment from the main branch
@@ -456,7 +456,7 @@ Terminal states are `cancelled`, `failed`, `expired`, and `paid_export_failed`.
 - AI API usage and costs
 
 ### Alerting
-- Firebase Console alerts
+- Neon and Netlify alerts
 - Email notifications for critical errors
 - Dashboard for performance overview
 
@@ -469,9 +469,9 @@ Terminal states are `cancelled`, `failed`, `expired`, and `paid_export_failed`.
 | UI Components | Radix UI | Accessible, unstyled components |
 | Language | TypeScript | Type safety, better DX |
 | Backend | Next.js API Routes | Serverless, no extra infrastructure |
-| Database | Firestore | Real-time, free tier, managed |
-| Auth | Firebase Auth | Creator admin only; Google, GitHub, and X.com providers |
-| Storage | Firebase Storage | Integrated, cost-effective |
+| Database | Neon Postgres | Sole relational data store for application state |
+| Auth | Neon Managed Auth | Creator admin only; Google and GitHub initial target |
+| Storage | None for user files | Generated PDFs streamed; static assets ship with the application |
 | AI | Google Gemini + Genkit | Free credits, low latency |
 | Hosting | Netlify | Free tier, Next.js optimized |
 | Deployment | Netlify | Continuous deployment and hosting |

@@ -6,8 +6,10 @@ Welcome to the FrankieResumeAI PRD! This document is organized into focused sect
 
 - **[EXECUTIVE_SUMMARY.md](EXECUTIVE_SUMMARY.md)** - Project overview, context, and strategic position
 - **[SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md)** - System design, security, data flow, and implementation boundaries
+- **[UI_UX_BLUEPRINT.md](UI_UX_BLUEPRINT.md)** - Shared page backgrounds, landing-page content structure, text contrast, and UX acceptance checks
 - **[SEO_SPECIFICATION.md](SEO_SPECIFICATION.md)** - Search, metadata, and public-page requirements
 - **[IMPLEMENTATION_HANDOFF.md](IMPLEMENTATION_HANDOFF.md)** - Current implementation status, verified checks, blockers, and safe takeover instructions
+- **[BROKEN_LOGIC_AUDIT.md](BROKEN_LOGIC_AUDIT.md)** - Prioritized implementation gaps and blueprint inconsistencies to fix
 
 ## 🚀 Quick Facts
 
@@ -17,14 +19,14 @@ Welcome to the FrankieResumeAI PRD! This document is organized into focused sect
 - **Developer:** Solo (FWCoetzee) with AI assistance
 - **Creator:** Franklin Coetzee, with AI assistance
 - **Source attribution:** Credit Franklin Coetzee and AI assistance without including private account identifiers.
-- **Architecture:** Next.js 15 + Firebase + Genkit with Google Gemini
+- **Architecture:** Next.js 15 + Neon Postgres + Neon Managed Auth (creator admin only) + Genkit with Google Gemini
 - **Hosting:** Netlify only
 - **Access model:** Visitors build with Gemini and preview the resume/CV anonymously without user accounts or subscription sign-up; PDF download requires verified payment.
 - **Payment providers:** PayPal, Lemon Squeezy, and PayFast
 - **Recommended launch price:** USD $4.99 internationally and ZAR R99 in South Africa, charged once per PDF export.
 - **Payment routing:** PayFast primary for South Africa; PayPal primary and Lemon Squeezy alternative internationally.
 - **Preview notice:** The preview page displays a visible AI rate-limit notice explaining that limits protect the service from malicious users and automated bots, with a link to report an incorrect limit.
-- **Admin dashboard:** A creator-only dashboard for Franklin Coetzee, accessed through Google, GitHub, or X.com social login and protected by server-side authorization.
+- **Admin dashboard:** A creator-only dashboard for Franklin Coetzee, targeted for Google and GitHub through Neon Managed Auth and protected by server-side authorization. X.com is deferred pending a Neon-compatible design.
 - **Accounts:** No public user accounts or end-user login; only Franklin Coetzee has an authenticated admin account.
 - **Target:** Primarily global B2B, with B2C available as a secondary channel; South African niche focus
 - **MVP scope:** One anonymous resume session per visitor for both B2B and B2C; organization accounts, team workspaces, bulk generation, and enterprise billing are out of scope until a later phase.
@@ -38,6 +40,7 @@ Start with the **EXECUTIVE_SUMMARY** to understand the project context and strat
 ## Decisions Required Before Implementation
 
 - Confirm the recommended launch prices of USD $4.99 internationally and ZAR R99 in South Africa.
-- Use a server-side X.com OAuth adapter unless native Firebase support is verified for the deployment; Google and GitHub use Firebase providers.
+- Confirm production Neon project, pooled `DATABASE_URL`, direct migration URL, Neon Managed Auth availability, and Google/GitHub OAuth configuration.
+- Resolve whether X.com admin login is deferred or will use a separately reviewed Neon-compatible session flow; Firebase must not be reintroduced as a fallback.
 - Approve the Privacy and Terms content, retention periods, and independent-brand statement with appropriate legal guidance.
-- Keep the source repository private permanently. Never commit API keys, OAuth secrets, payment credentials, or other secrets; store them only in secure Netlify/Firebase environment configuration.
+- Keep the source repository private permanently. Never commit API keys, OAuth secrets, payment credentials, or other secrets; store them only in secure Netlify and Neon environment configuration.
