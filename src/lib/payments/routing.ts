@@ -9,7 +9,6 @@ export type PaymentMethod = 'card' | 'gateway';
 
 export const PAYMENT_PRICES: Record<PaymentCurrency, number> = {
   USD: 4.99,
-  ZAR: 99,
 };
 
 export function inferPaymentMarket(countryCode: string | null): PaymentMarket {
@@ -19,16 +18,7 @@ export function inferPaymentMarket(countryCode: string | null): PaymentMarket {
 }
 
 export function getMarketPaymentConfig(market: PaymentMarket) {
-  if (market === 'south-africa') {
-    return {
-      currency: 'ZAR' as const,
-      amount: PAYMENT_PRICES.ZAR,
-      primaryProvider: 'payfast' as const,
-      alternativeProviders: [] as const,
-      providers: ['payfast'] as const,
-    };
-  }
-
+  void market;
   return {
     currency: 'USD' as const,
     amount: PAYMENT_PRICES.USD,
@@ -45,7 +35,7 @@ export function resolvePaymentProvider(
 ): PaymentProvider {
   const config = getMarketPaymentConfig(market);
   if (paymentMethod === 'card') {
-    return market === 'south-africa' ? 'payfast' : 'lemonsqueezy';
+    return 'lemonsqueezy';
   }
   if (!preferredProvider || !config.providers.some((candidate) => candidate === preferredProvider)) {
     return config.primaryProvider;

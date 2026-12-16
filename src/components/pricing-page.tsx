@@ -32,18 +32,6 @@ const options = [
     ],
     cta: 'Build & Export ($4.99)',
   },
-  {
-    name: 'South Africa PDF Export',
-    price: 'R99 ZAR',
-    subtitle: 'One-time per PDF export',
-    description: 'Local South African pricing processed securely through PayFast.',
-    features: [
-      'No recurring subscription',
-      'All 11 South African languages supported',
-      'Instant verified download token',
-    ],
-    cta: 'Build & Export (R99)',
-  },
 ];
 
 export function PricingPage() {
@@ -56,7 +44,7 @@ export function PricingPage() {
           No accounts and no monthly subscriptions. Build and preview your resume free, then unlock your final PDF with a single payment.
         </p>
       </div>
-      <div className="grid gap-6 md:grid-cols-3">
+      <div className="grid gap-6 md:grid-cols-2">
         {options.map((option) => (
           <Card key={option.name} className="flex h-full flex-col">
             <CardHeader>

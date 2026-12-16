@@ -103,13 +103,13 @@ export async function GET(request: Request) {
   }
 
   const paidStatuses = new Set(['paid', 'exported', 'paid_export_failed']);
-  const revenueByCurrency = { USD: 0, ZAR: 0 };
+  const revenueByCurrency = { USD: 0 };
   const countsByStatus: Record<string, number> = {};
 
   for (const row of paymentSummaryRes.rows) {
     countsByStatus[row.status] = (countsByStatus[row.status] ?? 0) + Number(row.count);
-    if (paidStatuses.has(row.status) && (row.currency === 'USD' || row.currency === 'ZAR')) {
-      revenueByCurrency[row.currency] += Number(row.total_amount);
+    if (paidStatuses.has(row.status) && row.currency === 'USD') {
+      revenueByCurrency.USD += Number(row.total_amount);
     }
   }
 

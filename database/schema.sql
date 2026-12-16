@@ -79,10 +79,10 @@ CREATE TABLE IF NOT EXISTS public.payment_transactions (
     idempotency_key TEXT NOT NULL UNIQUE,
     resume_id BIGINT NOT NULL REFERENCES public.resumes(id) ON DELETE CASCADE,
     owner_hash TEXT NOT NULL,
-    provider TEXT NOT NULL CHECK (provider IN ('paypal', 'payfast', 'yoco', 'lemonsqueezy')),
+    provider TEXT NOT NULL CHECK (provider IN ('paypal', 'lemonsqueezy')),
     status TEXT NOT NULL CHECK (status IN ('created', 'redirected', 'pending_verification', 'paid', 'exported', 'cancelled', 'failed', 'expired', 'paid_export_failed')),
     amount NUMERIC(10, 2) NOT NULL,
-    currency TEXT NOT NULL CHECK (currency IN ('USD', 'ZAR')),
+    currency TEXT NOT NULL CHECK (currency = 'USD'),
     provider_reference TEXT,
     download_token_hash TEXT,
     download_token_expires_at TIMESTAMPTZ,
@@ -104,7 +104,7 @@ CREATE INDEX IF NOT EXISTS payment_transactions_owner_updated_idx
 
 CREATE TABLE IF NOT EXISTS public.payment_webhook_events (
     id UUID PRIMARY KEY,
-    provider TEXT NOT NULL CHECK (provider IN ('paypal', 'payfast', 'yoco', 'lemonsqueezy')),
+    provider TEXT NOT NULL CHECK (provider IN ('paypal', 'lemonsqueezy')),
     event_id TEXT NOT NULL,
     transaction_id UUID,
     received_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),

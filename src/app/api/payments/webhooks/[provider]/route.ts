@@ -58,7 +58,7 @@ async function verifyPayPalWebhook(request: Request, payload: unknown): Promise<
 export async function POST(request: Request, context: { params: Promise<{ provider: string }> }) {
   const traceId = createTraceId();
   const { provider } = await context.params;
-  const supported = ['paypal', 'payfast', 'lemonsqueezy'] as const;
+  const supported = ['paypal', 'lemonsqueezy'] as const;
   if (!supported.includes(provider as (typeof supported)[number])) {
     logStepCheck('payment-webhook', 'provider-validation', 'failed', { traceId, provider, status: 404 });
     return NextResponse.json({ error: 'Unsupported provider.' }, { status: 404, headers: { 'X-Trace-Id': traceId } });
@@ -68,9 +68,7 @@ export async function POST(request: Request, context: { params: Promise<{ provid
   const rawBody = await request.text();
   let payload: any;
   try {
-    payload = provider === 'payfast'
-      ? Object.fromEntries(new URLSearchParams(rawBody))
-      : JSON.parse(rawBody);
+    payload = JSON.parse(rawBody);
   } catch {
     logStepCheck('payment-webhook', 'payload-parse', 'failed', { traceId, provider, status: 400 });
     return NextResponse.json({ error: 'Invalid webhook payload.' }, { status: 400, headers: { 'X-Trace-Id': traceId } });
@@ -82,7 +80,7 @@ export async function POST(request: Request, context: { params: Promise<{ provid
   let providerReference = '';
   let transactionId: string | undefined;
   let amount = 0;
-  let currency: 'USD' | 'ZAR' = 'USD';
+  let currency: 'USD' = 'USD';
 
   if (provider === 'lemonsqueezy') {
     const signature = request.headers.get('x-signature') ?? '';
@@ -101,27 +99,7 @@ export async function POST(request: Request, context: { params: Promise<{ provid
     }
     providerReference = String(payload.meta?.custom_data?.checkoutId ?? payload.data?.id ?? '');
     amount = Number(payload.meta?.custom_data?.amount ?? payload.data?.attributes?.total ?? 0) / 100;
-    currency = String(payload.data?.attributes?.currency ?? 'USD').toUpperCase() === 'ZAR' ? 'ZAR' : 'USD';
-  } else if (provider === 'payfast') {
-    const signature = String(payload.signature ?? '');
-    const unsigned = Object.entries(payload)
-      .filter(([key]) => key !== 'signature')
-      .map(([key, value]) => `${key}=${encodeURIComponent(String(value)).replace(/%20/g, '+')}`)
-      .join('&');
-    const passphrase = process.env.PAYFAST_PASSPHRASE;
-    const signed = passphrase
-      ? `${unsigned}&passphrase=${encodeURIComponent(passphrase).replace(/%20/g, '+')}`
-      : unsigned;
-    const paymentStatus = String(payload.payment_status ?? 'COMPLETE').toUpperCase();
-    verified = paymentStatus === 'COMPLETE' &&
-      safeEqual(signature, createHash('md5').update(signed).digest('hex'));
-    eventId = String(payload.pf_payment_id ?? createHash('sha256').update(rawBody).digest('hex'));
-    providerReference = String(payload.m_payment_id ?? '');
-    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(providerReference)) {
-      transactionId = providerReference;
-    }
-    amount = Number(payload.amount_gross ?? 0);
-    currency = 'ZAR';
+    currency = 'USD';
   } else {
     verified = payload.event_type?.startsWith('PAYMENT.CAPTURE.') === true &&
       await verifyPayPalWebhook(request, payload);
@@ -133,7 +111,7 @@ export async function POST(request: Request, context: { params: Promise<{ provid
       ''
     );
     amount = Number(payload.resource?.amount?.value ?? 0);
-    currency = String(payload.resource?.amount?.currency_code ?? 'USD').toUpperCase() === 'ZAR' ? 'ZAR' : 'USD';
+    currency = 'USD';
   }
 
   if (!verified) {

@@ -15,7 +15,7 @@ These constraints define the SDLC model:
 - Anonymous access model: no public user account creation
 - Payment-gated PDF export: verified payment before download
 - Strict anti-abuse controls: AI rate limiting and malicious traffic mitigation
-- Private repository and confidential source attribution requirements
+- Private repository and non-sensitive creator attribution requirements
 - Need for privacy, terms, and trust pages before public launch
 
 ## 3. Governance Model
@@ -39,6 +39,8 @@ The project follows a lightweight but disciplined governance model:
 - Every feature must be mapped to a product need, user need, or launch requirement
 - Out-of-scope work must be explicitly deferred
 - Each phase must be documented with exit criteria
+- Every feature or fix must leave an implementation and verification trail
+- No confirmed product or architecture decision may exist only in chat or an individual's memory
 
 ## 4. Decision Framework for the Project
 
@@ -172,6 +174,7 @@ Every feature or fix must produce clear artifacts:
 - implementation evidence
 - verification output
 - release impact assessment
+- post-launch follow-up or closure status
 
 This keeps the project manageable despite the solo-developer constraint.
 

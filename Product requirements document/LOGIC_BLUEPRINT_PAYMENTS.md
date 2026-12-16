@@ -1,7 +1,7 @@
 # Logic Blueprint: Payment & PDF Export State Machine
 
 ## 1. Goal
-To provide a secure, idempotent payment workflow across three providers (PayPal, PayFast, Lemon Squeezy) that grants access to a PDF download without requiring a user account.
+To provide a secure, idempotent payment workflow across two providers (PayPal and Lemon Squeezy) that grants access to a PDF download without requiring a user account.
 
 ## 2. The Payment Transaction Document
 The source of truth for anonymous purchases.
@@ -10,17 +10,17 @@ The source of truth for anonymous purchases.
 - `transactionId`: Unique ID (pre-generated).
 - `resumeId`: Reference to the resume being purchased.
 - `ownerHash`: SHA-256 hash of the session (ownership check).
-- `provider`: `paypal` | `payfast` | `lemonsqueezy`.
+- `provider`: `paypal` | `lemonsqueezy`.
 - `status`: `CREATED` | `PENDING` | `COMPLETED` | `FAILED` | `EXPIRED`.
 - `amount`: Decimal.
-- `currency`: `USD` | `ZAR`.
+- `currency`: `USD`.
 - `downloadToken`: Unique, short-lived string (generated after payment).
 
 ## 3. The State Machine Logic
 
 ### Step 1: Initialization (`POST /api/payments/create`)
-1.  **Geo-Routing:** Detect IP location to set currency (ZAR for ZA, USD fallback).
-2.  **Provider Selection:** Route to PayFast (ZA) or PayPal/LemonSqueezy (Intl).
+1.  **Geo-Routing:** Use the single USD PDF export price for all visitors.
+2.  **Provider Selection:** Route to PayPal or Lemon Squeezy.
 3.  **Idempotency Check:** If an active purchase exists for this `resumeId` + `ownerHash` + amount + currency, return or safely reuse it across provider selection.
 4.  **Row Creation:** Create a Neon Postgres `payment_transactions` row in `created` state.
 

@@ -21,7 +21,7 @@ Dedicated mode available only to the Admin.
 
 ## 4. Admin Dashboard Functionality
 - **Platform Health:** AI quota tracker (tokens used vs. cap) and abuse logs.
-- **Financial Overview:** Success/Fail logs and revenue counters (USD/ZAR).
+- **Financial Overview:** Success/Fail logs and USD revenue counters.
 - **Client Management:** List of all resumes created in "Admin Mode" with direct download links.
 
 ## 5. Engineering Best Practices

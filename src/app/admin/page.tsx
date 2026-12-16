@@ -36,7 +36,7 @@ interface AdminOverview {
   };
   payments: {
     countsByStatus: Record<string, number>;
-    revenueByCurrency: { USD: number; ZAR: number };
+    revenueByCurrency: { USD: number };
     recent: Array<{
       id: string;
       resumeId: number;
@@ -328,7 +328,6 @@ export default function AdminDashboard() {
                   </div>
                   <div className="flex justify-between text-xs text-muted-foreground">
                     <span>USD: ${overview ? overview.payments.revenueByCurrency.USD.toFixed(2) : '0.00'}</span>
-                    <span>ZAR: R{overview ? overview.payments.revenueByCurrency.ZAR.toFixed(2) : '0.00'}</span>
                   </div>
                   {failedExports > 0 && (
                     <Badge variant="destructive" className="text-xs">

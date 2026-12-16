@@ -21,6 +21,7 @@ Confirm that the project is worth doing, feasible under constraints, and properl
 - risk register
 - decision log
 - clear list of deferred features
+- initiation and feasibility record
 
 ### Exit criteria
 
@@ -57,6 +58,7 @@ Translate the product intent into actionable requirements and acceptance criteri
 - all launch-critical requirements are written down
 - all scope decisions are traceable to the PRD
 - required policies and support flows are covered
+- requirements include testable acceptance criteria and lifecycle documentation ownership
 
 ## Phase 3: Architecture and Design
 
@@ -89,6 +91,7 @@ Convert requirements into a deployable, narrow, and secure technical blueprint.
 - security boundaries are explicit
 - failure-handling states are defined
 - no design conflict remains between product and engineering choices
+- architecture decisions include a reason, alternatives considered, and affected requirements
 
 ## Phase 4: Implementation and Build
 
@@ -112,7 +115,7 @@ Because the project is a solo build, implementation should be broken into small,
 
 - do not build features outside the launch scope
 - isolate any speculative features into roadmap items
-- keep source attribution and secret-handling rules intact
+- keep non-sensitive creator attribution and secret-handling rules intact
 - validate the smallest slice before moving to the next one
 
 ### Exit criteria
@@ -120,6 +123,7 @@ Because the project is a solo build, implementation should be broken into small,
 - every implemented slice is aligned to the architecture
 - each slice has a verification method
 - code does not create new contradictions with the PRD
+- implementation evidence identifies changed source areas, tests or checks, blockers, and remaining work
 
 ## Phase 5: Verification and Quality Assurance
 
@@ -162,6 +166,7 @@ Prove that the product works under realistic conditions and that safety controls
 - all critical product flows work in realistic conditions
 - rate limiting, auth, and payment protections have been tested
 - the project is launch-ready from a technical and compliance standpoint
+- verification evidence is linked to the requirement or slice it validates
 
 ## Phase 6: Release and Deployment
 
@@ -194,6 +199,7 @@ A release should be approved only when:
 - release is documented
 - deployment state is known and monitorable
 - support path and issue workflow are ready
+- release scope, known limitations, deployment state, support and rollback information, and follow-up owners are recorded
 
 ## Phase 7: Operations, Maintenance, and Learning
 

@@ -35,7 +35,7 @@ export default function AboutPage() {
       <section className="space-y-4">
         <h2 className="text-2xl font-semibold">Simple One-Time Export</h2>
         <p className="text-muted-foreground">
-          Previewing your resume is free. Only verified PDF export carries a small one-time fee (USD $4.99 internationally via PayPal or Lemon Squeezy, or ZAR R99 in South Africa via PayFast).
+          Previewing your resume is free. Only verified PDF export carries a small one-time fee of USD $4.99 via PayPal or Lemon Squeezy.
         </p>
       </section>
 

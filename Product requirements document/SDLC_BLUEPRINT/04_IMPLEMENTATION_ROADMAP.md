@@ -6,6 +6,18 @@ This roadmap translates the SDLC blueprint into a practical delivery sequence fo
 
 The roadmap is intentionally scoped to the MVP and keeps post-MVP growth work clearly separated.
 
+## Lifecycle Documentation Requirement
+
+Every roadmap slice must produce a small, consistent evidence trail:
+
+1. requirement or blueprint decision
+2. implementation summary and changed source areas
+3. unit, integration, provider, security, or manual verification evidence
+4. known limitations or deferred follow-up
+5. handoff status and next safe step
+
+Documentation updates are part of implementation, not a separate release-only task. The `IMPLEMENTATION_HANDOFF.md` and `BROKEN_LOGIC_AUDIT.md` must be updated when implementation changes or resolves a documented mismatch.
+
 ## Delivery Principle
 
 The product should be implemented in small, verifiable slices rather than broad feature batches. Each slice must:
@@ -217,7 +229,8 @@ Require verified payment for PDF export without exposing checkout as proof of pa
 
 - define a shared payment provider interface
 - implement provider adapters for the configured launch options
-- keep international and South African routing rules in the provider selection flow
+- use the same USD $4.99 price for every market; do not infer payment currency or gateway from visitor location
+- route to PayPal by default and offer Lemon Squeezy as the configured alternative
 - handle provider errors and user fallback choices cleanly
 
 **Deliverables**
@@ -228,8 +241,9 @@ Require verified payment for PDF export without exposing checkout as proof of pa
 
 **Validation**
 
-- appropriate provider is chosen based on region or configuration
-- the user can switch providers without duplicate charges
+- the same server-calculated USD amount is shown before checkout for every market
+- PayPal is the default gateway and Lemon Squeezy is the supported alternative
+- provider switching cannot create multiple active purchases or duplicate charges
 
 ### Slice 4.2 — Server-Side Verification and Download Token Logic
 
@@ -290,7 +304,7 @@ Provide the creator-only admin functionality required for operation, moderation,
 
 ### Slice 5.1 — Admin Identity and Allowlist
 
-**PRD alignment:** creator-only admin dashboard, provider identity allowlisting, Google/GitHub/X.com access
+**PRD alignment:** creator-only admin dashboard, provider identity allowlisting, Google/GitHub access
 
 **Tasks**
 
@@ -298,6 +312,7 @@ Provide the creator-only admin functionality required for operation, moderation,
 - verify user identity server-side, not client-side
 - enforce allowlist rules
 - deny access by default when provider identity verification fails
+- keep X.com disabled until a separately reviewed Neon-compatible design is approved
 
 **Deliverables**
 
@@ -348,7 +363,7 @@ Prepare the product for public launch in a legally and operationally defensible 
 
 - ensure About, Contact, Privacy, and Terms pages exist and are linked
 - verify content describes the anonymous flow, AI processing, payment provider handling, and retention rules
-- confirm source attribution and private-repository obligations are satisfied
+- confirm non-sensitive source attribution and private-repository obligations are satisfied
 - validate no secret or credential is committed to source control
 - run production-safe validation and release checks
 

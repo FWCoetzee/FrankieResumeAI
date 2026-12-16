@@ -65,7 +65,7 @@ export async function runSystemVerification(request: Request) {
 
     // --- Phase 4: Payments & PDF ---
     const paymentCheck = await db.query('SELECT count(*) FROM public.payment_transactions');
-    const configuredProviders = (['payfast', 'paypal', 'lemonsqueezy'] as const).filter((p) =>
+    const configuredProviders = (['paypal', 'lemonsqueezy'] as const).filter((p) =>
       getPaymentProvider(p).isConfigured()
     );
     const pdfModule = await import('@react-pdf/renderer');

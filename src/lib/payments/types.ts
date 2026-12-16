@@ -1,7 +1,7 @@
-export const PAYMENT_PROVIDERS = ['paypal', 'payfast', 'yoco', 'lemonsqueezy'] as const;
+export const PAYMENT_PROVIDERS = ['paypal', 'lemonsqueezy'] as const;
 
 export type PaymentProvider = (typeof PAYMENT_PROVIDERS)[number];
-export type PaymentCurrency = 'USD' | 'ZAR';
+export type PaymentCurrency = 'USD';
 export type PaymentMarket = 'south-africa' | 'international';
 
 export interface PaymentCheckoutRequest {

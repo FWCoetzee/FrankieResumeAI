@@ -42,7 +42,7 @@ test('marks a transaction redirected and records the provider reference', async 
   const ownerHash = 'payment-owner-redirected';
   const resumeId = await createResume(ownerHash, 'Redirect payment test');
   const transaction = await createPaymentTransaction(db, {
-    resumeId, ownerHash, provider: 'payfast', amount: 99, currency: 'ZAR',
+    resumeId, ownerHash, provider: 'paypal', amount: 4.99, currency: 'USD',
   });
   const redirected = await markPaymentRedirected(db, transaction.id, 'checkout_reference');
 
@@ -83,14 +83,14 @@ test('re-issues download token without charging again after paid_export_failed',
   const ownerHash = 'payment-owner-retry';
   const resumeId = await createResume(ownerHash, 'Retry export test');
   const transaction = await createPaymentTransaction(db, {
-    resumeId, ownerHash, provider: 'payfast', amount: 99, currency: 'ZAR',
+    resumeId, ownerHash, provider: 'paypal', amount: 4.99, currency: 'USD',
   });
-  await markPaymentRedirected(db, transaction.id, 'payfast-retry-ref');
+  await markPaymentRedirected(db, transaction.id, 'paypal-retry-ref');
   await markPaymentPaid(db, {
-    provider: 'payfast',
-    providerReference: 'payfast-retry-ref',
-    amount: 99,
-    currency: 'ZAR',
+    provider: 'paypal',
+    providerReference: 'paypal-retry-ref',
+    amount: 4.99,
+    currency: 'USD',
   });
 
   await db.query(

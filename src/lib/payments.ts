@@ -1,7 +1,7 @@
 
 import { withTransaction } from '@/lib/db';
 
-export type PaymentProvider = 'payfast' | 'paypal' | 'lemonsqueezy';
+export type PaymentProvider = 'paypal' | 'lemonsqueezy';
 export type PaymentStatus = 'pending' | 'completed' | 'failed' | 'refunded';
 
 export interface PaymentSession {
@@ -18,10 +18,10 @@ export interface PaymentSession {
 export class PaymentService {
   private static readonly REGIONAL_CONFIG = {
     'ZA': {
-      primary: 'payfast',
-      secondary: 'payfast',
-      currency: 'ZAR',
-      amount: 99.00,
+      primary: 'paypal',
+      secondary: 'lemonsqueezy',
+      currency: 'USD',
+      amount: 4.99,
     },
     'INT': {
       primary: 'paypal',

@@ -8,9 +8,13 @@ This document is the starting point for any AI agent or developer taking over im
 
 1. `01_EXECUTIVE_SUMMARY.md` - Product decisions, pricing, access model, anti-abuse rules, and launch constraints.
 2. `SYSTEM_ARCHITECTURE.md` - Routes, anonymous sessions, payment state machine, authentication, security, retention, and optimization requirements.
-3. `SEO_SPECIFICATION.md` - Public pages, metadata, navigation, structured data, and SEO requirements.
-4. `PRD-README.md` - Project summary, implementation decisions, and unresolved approvals.
-5. Root `copilot-instructions.md` - Source attribution requirements for newly written source files.
+3. `SDLC_BLUEPRINT/04_IMPLEMENTATION_ROADMAP.md` - Current delivery phases, slices, and acceptance gates.
+4. `SDLC_BLUEPRINT/` - Lifecycle governance, QA/release, and implementation guards.
+5. `UI_UX_BLUEPRINT.md` and `SEO_SPECIFICATION.md` - Public-page and experience requirements.
+6. `LOGIC_BLUEPRINT_*.md` - Domain-specific requirements for payments, sessions, retention, support, abuse, and administration.
+7. `BROKEN_LOGIC_AUDIT.md` - Canonical crosswalk of blueprint, roadmap, handoff, source status, and acceptance evidence.
+8. `PRD-README.md` - Project summary, implementation decisions, and unresolved approvals.
+9. Root `copilot-instructions.md` - Non-sensitive source-attribution requirements.
 
 When documents conflict, treat the most recently confirmed user decision as controlling. `01_EXECUTIVE_SUMMARY.md` is authoritative for product scope and business decisions; `SYSTEM_ARCHITECTURE.md` is authoritative for technical decisions; `SEO_SPECIFICATION.md` is authoritative only for SEO and public-page requirements. Update all affected documents before implementing a decision. The handoff records status and next steps; it does not silently override product or architecture decisions.
 
@@ -23,6 +27,8 @@ The documents in this folder are the final product and implementation blueprints
 - `SEO_SPECIFICATION.md` must contain launch-critical technical SEO and public-page requirements separately from optional content marketing and growth work. Use current web standards and include only claims the product can support.
 - `PRD-README.md` must summarize confirmed decisions and unresolved approvals accurately, link to the authoritative documents, and avoid duplicating details that can drift.
 - `IMPLEMENTATION_HANDOFF.md` must distinguish verified implementation facts from planned requirements, list current mismatches and blockers, and give the next safe implementation step. Update it after each validated implementation slice.
+- Every validated implementation slice must add a concise lifecycle record covering the requirement or decision addressed, source or configuration changes, verification evidence, remaining blockers, and any release impact.
+- `BROKEN_LOGIC_AUDIT.md` is the canonical reconciliation register. Its status matrix is updated against the roadmap, handoff, and current implementation; resolved items are not re-opened without new evidence.
 
 Across all documents, specify acceptance criteria that can be tested; use consistent product names, routes, data ownership, states, retention periods, and scope. Do not require sensitive personal identifiers in source-code comments or other broadly replicated artifacts. Mark legacy documents outside this folder, including `docs/blueprint.md`, `docs/backend.json`, and `docs/schema.sql`, as non-authoritative or archive them so they cannot be mistaken for the final blueprint. Do not claim the documentation is finalized until its requirements agree with each other and material differences from the current code are explicitly recorded.
 
@@ -33,9 +39,8 @@ Across all documents, specify acceptance criteria that can be tested; use consis
 - Visitors do not create accounts or sign in.
 - Visitors build and preview one resume through a temporary anonymous session.
 - PDF export requires one-time verified payment.
-- Launch price: USD $4.99 internationally or ZAR R99 in South Africa.
-- South Africa routing: PayFast primary.
-- International routing: PayPal primary, Lemon Squeezy alternative.
+- Launch price: USD $4.99 for every market.
+- Payment routing: PayPal primary, Lemon Squeezy alternative; no regional price or provider routing.
 - Gemini is the only AI provider.
 - Netlify is the only hosting and deployment platform.
 - Only Franklin Coetzee has an admin account.
@@ -45,31 +50,49 @@ Across all documents, specify acceptance criteria that can be tested; use consis
 - B2B is the primary commercial audience, but MVP functionality is the same anonymous single-resume flow for B2B and B2C.
 - Organization accounts, teams, bulk generation, and enterprise billing are future scope.
 
-## Implementation Progress
+## Current Project State — 2026-12-15
 
-### Completed
+This section supersedes the older “Current Checkpoint” text and all historical checkpoints below.
+
+- The confirmed payment scope is USD $4.99 for all visitors, with PayPal primary and Lemon Squeezy as the alternative. PayFast and ZAR pricing have been removed from the current source and authoritative payment blueprints.
+- The PayFast removal slice passed `npm run typecheck` and the payment tests (9 passed); repository scans found no remaining PayFast/ZAR references in source, schema, or PRD blueprints.
+- The current source still has admin-authentication, payment, anonymous-session, privacy/source-attribution, and Neon-only migration gaps listed in the audit crosswalk. Treat admin identity verification as a P0 blocker; do not treat historical “verified” sections below as proof these issues are currently resolved.
+- Lifecycle evidence requirements are now recorded in the PRD; this handoff and audit crosswalk are the current record. Ongoing per-slice tracking still needs to be followed.
+- No production provider sandbox or Neon environment was available for this reconciliation.
+
+### Next Safe Implementation Sequence
+
+1. Harden creator-admin identity verification (#9); reject any unsigned or untrusted identity header before privileged access.
+2. Address one-time download-token consumption/reissue (#22), including a retry-safe failure path.
+3. Make webhook event, payment, and resume-state updates atomic (#6 and #23).
+4. Fix provider-independent purchase idempotency (#24) and add race tests.
+5. Resolve failed AI-attempt accounting (#4), then address the remaining open/partial findings by priority.
+6. Keep Neon/Firebase migration and production sandbox/build verification as explicit release blockers.
+
+After each slice, update the audit status, this handoff, and the relevant blueprint/roadmap entry with tests and evidence. Never copy secrets or sensitive personal identifiers into lifecycle records.
+
+## Historical Implementation Progress — Earlier Checkpoint
+
+### Completed at That Checkpoint
 
 - Product requirements were reconciled across the PRD, architecture, and SEO documents.
 - Anonymous-session, payment, admin, B2B-scope, privacy, retention, and optimization requirements are documented.
-- Regional PDF pricing is documented as USD $4.99 internationally and ZAR R99 in South Africa.
-- Payment routing is documented as PayFast for South Africa and PayPal/Lemon Squeezy internationally.
+- PDF pricing is documented as a single USD $4.99 charge.
+- Payment routing is documented as PayPal and Lemon Squeezy only.
 - `src/components/landing-page.tsx` was aligned with anonymous build/preview and one-time PDF export messaging.
 - Obsolete landing-page lifetime, subscription, `R199`, and unlimited-generation claims were removed.
 
-### Validation Completed
+### Validation Completed at That Checkpoint
 
 - `npm run typecheck` passes after the landing-page changes.
 - The landing-page diff was reviewed and contains no payment integration code yet.
 - No GitHub push or commit was made from this checkpoint.
 
-### Current Checkpoint
+### Historical Checkpoint — Superseded
 
-- The next source task is to remove or isolate the legacy public-account surface before implementing anonymous sessions.
-- Start by inspecting `src/app/auth`, `src/app/api/users`, `src/app/app/account`, and their imports/usages.
-- Preserve the existing resume editor until its ownership model can be changed safely to the temporary anonymous session.
-- After the account-surface edit, run `npm run typecheck` immediately and update this progress section with the result.
+The following instructions record an earlier point in the project and are retained for history only. They are superseded by **Current Project State** above and must not be used to select the next task.
 
-## Milestone 1 Completion Checkpoint
+## Historical Milestone 1 Completion Checkpoint
 
 ### Verified Complete — Phase 1: Foundation
 
@@ -94,9 +117,9 @@ The anonymous user can create and edit a resume without a public account, and re
 - Anonymous-session unit suite: 7 tests passed.
 - Integration smoke test: passed.
 
-The implementation of Milestone 2 should now begin in Slice 2.1. The legacy payment and public-account surfaces remain outside this milestone and must not be included in this completion claim.
+At that historical point, Milestone 2 was the next slice. This sequencing note is superseded by **Current Project State** above.
 
-## Milestone 2 Completion Checkpoint
+## Historical Milestone 2 Completion Checkpoint
 
 ### Verified Complete — Phase 2: Protection
 
@@ -104,7 +127,7 @@ The implementation of Milestone 2 should now begin in Slice 2.1. The legacy paym
 - Usage records and events enforce burst, hourly, daily, and monthly limits.
 - Concurrent generation requests are locked and stale locks are released.
 - Accepted, completed, and failed usage accounting is implemented.
-- Provider failures remove failed attempts while successful attempts remain counted.
+- The historical implementation removed failed attempts; this conflicts with the current intended accounting rule and remains open as audit finding 4.
 - Generation API responses include `429`, `409`, or `503` states as applicable with `Retry-After`.
 - The preview and review screens display the required neutral anti-abuse notice.
 - The production database usage tables are present.
@@ -116,7 +139,7 @@ The implementation of Milestone 2 should now begin in Slice 2.1. The legacy paym
 - Anti-abuse unit suite: 5 tests passed.
 - Gemini provider check for `gemini-3-flash-preview`: passed with HTTP 200.
 
-## Phase 3 Provider Configuration Checkpoint
+## Historical Phase 3 Provider Configuration Checkpoint
 
 ### Verified
 
@@ -139,12 +162,14 @@ The implementation of Milestone 2 should now begin in Slice 2.1. The legacy paym
 
 ### Remaining Phase 3 Work
 
-- Replace the hardcoded resume intent, experience level, style, and language values in the generation route with values captured from the user.
+These are items that were open at the time of this historical checkpoint; use the current audit crosswalk and **Next Safe Implementation Sequence** above as the authoritative next steps.
+
+- End-to-end verification that selected resume intent, experience level, style, and language reach generated output remains outstanding (audit finding 11).
 - Complete end-to-end preview verification against the current UI and database configuration.
 - Re-run the production build with enough time for Next.js compilation.
 - Complete final verification of real provider, database persistence, and preview rendering with production-like configuration.
 
-## Bug-Fix, SEO & Reconciliation Checkpoint (Verified)
+## Historical Bug-Fix, SEO & Reconciliation Checkpoint
 
 This checkpoint predates the Neon-only decision. Any Firebase/Firestore details in its historical implementation notes describe existing code changes, not approved architecture or deployment steps; the Neon migration note and remaining prerequisites below control.
 
@@ -153,8 +178,8 @@ This checkpoint predates the Neon-only decision. Any Firebase/Firestore details 
 - **TypeScript & Build Configuration**: Set `tsconfig.json` `moduleResolution` to `"bundler"` (`@neon/config/v1` resolution fixed) and added `serverExternalPackages: ['@react-pdf/renderer']` in `next.config.ts` so server PDF exports execute via native Node ESM/CJS without bundler reconciler/package-exports errors.
 - **Client/Server Boundaries & AI Generation**: Fixed `"use client"` -> `"use server"` in `src/app/actions.ts`, routed `AiEditor` through `authFetch('/api/resumes/refine-text')` with null-safe checks for optional `resume`/`coverLetter`/`linkedin` outputs, wired Review screen settings (`language`, `intent`, `experienceLevel`, `style`) into `useResumeStore` + `/api/resumes/[resumeId]/generate`, and replaced diagnostic `beginGeneration` lock leakage in `src/lib/system-verify.ts`.
 - **Draft Persistence & Resume Loading**: Updated `/api/resumes/[resumeId]/save-edit` to support both form drafts (`ResumeFormData`) and generated outputs (`GeneratedResumeData`), normalized `GET /api/resumes/[resumeId]` responses, stabilized `useAutosave` + `ResumeForm` reset/clear behavior, and fixed `/editor/[resumeId]` + `ResumeHistory` resume hydration.
-- **Payments Routing, Idempotency & PDF Export Guard**: Standardized routing on `payfast` (South Africa) and `paypal`/`lemonsqueezy` (International), closed legacy unauthenticated mock webhook (`/api/payments/webhook` -> `410 Gone`) and mock checkout URLs, fixed PayPal `order_id` webhook reference lookup, enforced payment-first idempotent token issuance (`issuePaidDownloadToken`, `verifyDownloadToken`, `paid_export_failed` non-recharging retry recovery), and implemented structured `ResumePdfTemplate` in `/api/resumes/export`.
-- **PRD Branding, Public Pages, Support & Security Hardening**: Rebranded UI metadata/nav/footer to Frankie Resume AI, replaced Pro/Team subscription cards in pricing with `$4.99 USD` Intl / `R99 ZAR` SA one-time export pricing, added `/about`, `/contact`, `/api/support/report` (session-validated, rate-limited, lazy DDL), `/payment/complete`, `/payment/cancelled`, added `/contact` to middleware matcher, fixed HTML hydration bugs on `/privacy` and `/terms`, removed duplicate testimonials on landing page, fixed `firestore.rules` syntax + ownership read rule, and locked `/api/cleanup` + `/api/admin/*` fail-closed behind `CLEANUP_SECRET` and Firebase Bearer auth checked against `ADMIN_IDENTITIES`.
+- **Payments Routing, Idempotency & PDF Export Guard**: Standardized routing on `paypal`/`lemonsqueezy` at USD $4.99, closed legacy unauthenticated mock webhook (`/api/payments/webhook` -> `410 Gone`) and mock checkout URLs, fixed provider-reference matching, implemented payment-first token issuance and `paid_export_failed` recovery, and implemented structured `ResumePdfTemplate` in `/api/resumes/export`. One-time token consumption and retry-safe atomic webhook settlement remain open (audit findings 6, 22, and 23).
+- **PRD Branding, Public Pages, Support & Security Hardening**: Rebranded UI metadata/nav/footer to Frankie Resume AI, replaced subscription cards in pricing with a `$4.99 USD` one-time export price, added `/about`, `/contact`, `/api/support/report` (session-validated, rate-limited, lazy DDL), `/payment/complete`, `/payment/cancelled`, added `/contact` to middleware matcher, fixed HTML hydration bugs on `/privacy` and `/terms`, removed duplicate testimonials on landing page, fixed `firestore.rules` syntax + ownership read rule, and locked `/api/cleanup` + `/api/admin/*` fail-closed behind `CLEANUP_SECRET` and Firebase Bearer auth checked against `ADMIN_IDENTITIES`.
 - **Launch SEO & SSR Deliverables**: Added `src/lib/seo.ts`, `src/app/sitemap.ts` (`/sitemap.xml`), `src/app/robots.ts` (`/robots.txt`), page-level `Metadata`/OpenGraph/Twitter cards across all public routes (`/`, `/about`, `/contact`, `/features`, `/pricing`, `/faq`, `/privacy`, `/terms`), converted `/` and `/contact` to Server Components (removing the broken `/app/dashboard` redirect), and embedded `Organization`, `WebSite`, `SoftwareApplication`, and `FAQPage` JSON-LD structured data.
 
 ### Validation Recorded
@@ -172,10 +197,10 @@ Before deploying to production on Netlify:
 1. Provision a Neon project, configure pooled `DATABASE_URL` for runtime and a direct Neon URL for schema migrations, then apply the reviewed schema/migrations.
 2. Configure production secrets in environment variables: `GEMINI_API_KEY`, `ANONYMOUS_SESSION_SECRET`, `CLEANUP_SECRET`, and `ADMIN_IDENTITIES`.
    Keep the creator identity allowlist available to the server at runtime and bind it to a verified Neon Managed Auth identity.
-3. Configure payment merchant credentials and webhook secrets for South Africa (`PAYFAST_*`) and International (`PAYPAL_*`, `LEMONSQUEEZY_*`).
+3. Configure payment merchant credentials and webhook secrets for `PAYPAL_*` and `LEMONSQUEEZY_*`.
 4. Migrate admin sign-in and authorization to Neon Managed Auth, then remove Firebase app initialization, Firebase Auth/Storage code and dependencies, Firestore rules, and Firebase-specific configuration. X.com remains postponed.
 5. Run final production verification checks against deployed environment variables:
-   - Paid export & webhook settlement against sandbox/live provider keys.
+   - Paid export & webhook settlement against PayPal/Lemon Squeezy sandbox keys.
    - Live Gemini resume generation with `GEMINI_API_KEY`.
    - `npm run build` in CI/Netlify build environment.
 
@@ -188,4 +213,4 @@ Before deploying to production on Netlify:
 
 ## Handoff Rule
 
-The next agent should begin by reading this file, `PRD-README.md`, `01_EXECUTIVE_SUMMARY.md`, and `SYSTEM_ARCHITECTURE.md`. It should then verify the current Git status, read **Implementation Progress**, and inspect only the source slice named in **Current Checkpoint**. After each validated source slice, update this document so the next agent can resume from the exact stopping point.
+The next agent should begin with **Current Project State**, then read `BROKEN_LOGIC_AUDIT.md` and the relevant authoritative blueprint/roadmap section. Verify Git status before editing. Historical checkpoints are evidence only and must not override the current state or audit disposition. After each validated source slice, update the audit status and this handoff with the exact evidence and next safe step.

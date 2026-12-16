@@ -140,7 +140,7 @@ This document outlines the SEO strategy and implementation specifications for Fr
 ## South Africa-Specific Considerations
 
 - Use local language variants (e.g., "colour" vs "color")
-- Include local currency (ZAR, R)
+- Include the USD $4.99 export price consistently
 - Reference local job market trends
 - Partner with local career resources
 - Consider Afrikaans localization (future phase)

@@ -161,6 +161,10 @@ Each release should include:
 - monitored risks
 - support contact process
 - rollback or issue-handling plan
+- verification evidence for requirements, security checks, provider flows, build checks, and deployment health
+- a traceability summary that connects shipped features to PRD or architecture decisions
+- the commit or pull request reference without exposing credentials or sensitive identifiers
+- documentation updates completed as part of the release
 
 ## 9. Post-Launch Monitoring
 

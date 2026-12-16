@@ -18,7 +18,7 @@ The project must define, in advance, the configuration needed for all launch-cri
 - Netlify deployment configuration
 - Google Gemini access and quota tracking
 - payment provider credentials and webhook configuration
-- provider routing rules for South Africa and international payments
+- PayPal-primary and Lemon-Squeezy-alternative routing at the single USD $4.99 price
 - admin-only social login provider configuration
 - secure storage of any required signing secrets or session keys
 
@@ -61,6 +61,7 @@ Each slice must confirm:
 - Performance behavior: does it remain within the free-tier or MVP constraints?
 - User-facing behavior: does the user experience match the PRD and public product behavior?
 - Operational behavior: is it observable, supportable, and monitorable?
+- Documentation behavior: does the handoff, audit, requirement, architecture, test record, and release-impact note reflect the final implementation?
 
 ### 2.2 Definition of done rule
 

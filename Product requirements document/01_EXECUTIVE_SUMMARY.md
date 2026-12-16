@@ -5,7 +5,7 @@
 ### Project Context
 - **Product name:** Frankie Resume AI
 - **Developer:** Franklin Coetzee with AI assistance
-- **Source Attribution:** Every newly written source-code file begins with a creator comment containing Franklin Coetzee's name, ID number, email, and AI assistance credit.
+- **Source Attribution:** Newly written source files may credit Franklin Coetzee and AI assistance, but must not contain personal identity numbers, private contact information, credentials, or other sensitive identifiers.
 - **Timeline:** 6-month MVP (once per week, ~4 hours/week = ~100 hours total)
 - **Budget:** Free-tier infrastructure where practical; confirm current Neon and Gemini plan limits before launch
 - **Architecture:** Next.js 15 + Neon Postgres + Genkit with Google Gemini
@@ -19,9 +19,11 @@ Frankie Resume AI is an **AI-powered resume builder** targeting businesses and o
 
 **Trust and compliance pages:** The site must publish Privacy and Terms pages before launch. These pages must explain anonymous resume-session handling, Gemini processing, payment-provider processing, retention and deletion periods, support reporting, and the independent status of Frankie Resume AI.
 
-**Business Focus:** Target businesses and organizations first while keeping AI-assisted resume creation and preview accessible without user accounts or subscription sign-up. The MVP supports the same single-resume workflow for B2B and B2C visitors; organization accounts, team workspaces, bulk generation, and enterprise billing are future features. Monetize PDF export through one-time payments via PayPal, Lemon Squeezy, or PayFast.
+**Business Focus:** Target businesses and organizations first while keeping AI-assisted resume creation and preview accessible without user accounts or subscription sign-up. The MVP supports the same single-resume workflow for B2B and B2C visitors; organization accounts, team workspaces, bulk generation, and enterprise billing are future features. Monetize PDF export through one-time payments via PayPal or Lemon Squeezy.
 
 **Success Definition:** MVP launch with a frictionless build-and-preview experience, verified payment before every PDF download, successful PDF delivery, and a clear error-reporting path when payment or download fails.
+
+**Lifecycle Documentation:** Development must be recorded from initiation through operations. The record must capture approved scope and risks, requirements and architecture decisions, implementation evidence, test results, release scope, known limitations, support or rollback information, and post-launch lessons. Updates must remain synchronized with source and must not contain secrets or unnecessary personal data.
 
 ---
 
@@ -48,12 +50,12 @@ Frankie Resume AI is an **AI-powered resume builder** targeting businesses and o
 ### 4. **Monetization: Payment-Gated PDF Export (No Subscription Wall)**
 - Resume building with Gemini and resume/CV preview are available anonymously without a user account or subscription sign-up
 - The **Download as PDF** action takes the user to a payment gateway
-- Supported payment providers: PayPal, Lemon Squeezy, and PayFast
+- Supported payment providers: PayPal and Lemon Squeezy
 - PDF download begins only after payment has been verified successfully
 - If payment verification or PDF generation fails, provide a link for the user to report the error
-- Recommended launch price: USD $4.99 for international visitors and ZAR R99 for South African visitors, charged once per PDF export
-- Display the applicable local price before checkout; use USD as the fallback when the visitor's market cannot be determined
-- Provider routing: PayFast is the primary South African option; PayPal is the primary international option with Lemon Squeezy as the international alternative
+- Recommended launch price: USD $4.99, charged once per PDF export
+- Display the final USD amount before checkout
+- Provider routing: PayPal is the primary option with Lemon Squeezy as the alternative
 - If the selected provider is unavailable, show an explicit provider error and allow the visitor to choose another configured provider without creating a duplicate charge
 - Review pricing after the first 100 paid exports using payment conversion, provider fees, refund rate, and support volume
 - Payment return pages are not proof of payment; the server must verify the provider webhook or provider API response

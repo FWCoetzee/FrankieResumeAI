@@ -31,6 +31,19 @@ Neon Postgres is the sole application database. Neon Managed Auth is the target 
 
 ## Core Components
 
+### Lifecycle Documentation Boundary
+
+The implementation record is part of the architecture and delivery system, not an informal developer notebook.
+
+- Initiation and scope decisions must be recorded before implementation begins.
+- Requirements and architecture decisions must link to testable acceptance criteria.
+- Each implementation slice must update the handoff or development record with source changes, validation commands, and known blockers.
+- Verification evidence must be preserved for unit, integration, provider-contract, payment, security, and deployment checks.
+- Every release must record scope, known limitations, monitored risks, support handling, and rollback or follow-up plans.
+- Post-launch incidents and operational lessons must feed requirement, architecture, or implementation updates.
+- Historical documents must be clearly dated or labeled when a later confirmed decision supersedes them.
+- Lifecycle records must exclude API keys, webhook secrets, cookies, full resume content, payment identifiers, and unnecessary personal data.
+
 ### 1. Frontend Layer (Client)
 
 **Technology:** Next.js 15, React, TypeScript, Tailwind CSS, Radix UI
@@ -177,9 +190,9 @@ Neon Postgres is the only supported persistence target. Do not add Firestore col
 
 - Do not display Franklin Coetzee's ID number in the public About or Contact pages, metadata, logs, payment records, or user-facing error reports.
 - The creator's public contact email may appear on the Contact page and support forms.
-- Keep the ID number, provider identity allowlist, OAuth secrets, payment credentials, and Gemini credentials in secure server-side configuration only.
+- Keep provider identity allowlists, OAuth secrets, payment credentials, and Gemini credentials in secure server-side configuration only. Do not copy personal identity numbers or private contact information into source comments or development records.
 - Do not send payment credentials, OAuth tokens, or unnecessary identity data to Gemini.
-- Because source headers contain the creator ID number by requirement, keep the source repository private permanently. Never commit API keys, OAuth secrets, payment credentials, or other secrets; store them only in secure Netlify/Neon environment configuration.
+- Credit the creator and AI assistance without personal identity numbers or private contact details. Keep the source repository private permanently. Never commit API keys, OAuth secrets, payment credentials, or other secrets; store them only in secure Netlify/Neon environment configuration.
 
 ### 4.3 MVP Commercial Scope
 
@@ -253,17 +266,16 @@ All limits are enforced by the server before calling Gemini. Client-side counter
 
 ### 7. Payment and PDF Export Layer
 
-**Payment providers:** PayPal, Lemon Squeezy, and PayFast
+**Payment providers:** PayPal and Lemon Squeezy
 
 **Payment configuration:**
-- Configure two regional PDF export prices for the MVP: USD $4.99 internationally and ZAR R99 for South African visitors.
-- Use USD as the fallback when the visitor's market cannot be determined, and show the final amount and currency before checkout.
-- Route South African checkouts to PayFast by default.
-- Route international checkouts to PayPal by default, with Lemon Squeezy available as the international alternative.
-- Keep all four providers configured behind one payment adapter interface; provider availability must not change the amount, currency, or payment-verification rules.
+- Configure one PDF export price for the MVP: USD $4.99.
+- Show the final USD amount and currency before checkout.
+- Route all checkouts to PayPal by default, with Lemon Squeezy available as the alternative.
+- Keep PayPal and Lemon Squeezy behind one payment adapter interface; provider availability must not change the USD amount or payment-verification rules.
 - Review the prices after the first 100 paid exports using conversion, provider fees, refunds, and support volume.
 - Keep provider credentials, webhook secrets, and price configuration server-side.
-- Use a provider adapter interface so all four gateways produce the same internal payment states.
+- Use a provider adapter interface so both gateways produce the same internal payment states.
 
 **Payment state machine:** `created` -> `redirected` -> `pending_verification` -> `paid` -> `exported`.
 Terminal states are `cancelled`, `failed`, `expired`, and `paid_export_failed`.
@@ -324,7 +336,7 @@ Terminal states are `cancelled`, `failed`, `expired`, and `paid_export_failed`.
    ↓
 2. User selects Download as PDF
    ↓
-3. API creates a payment session with PayPal, Lemon Squeezy, or PayFast
+3. API creates a payment session with PayPal or Lemon Squeezy
    ↓
 4. User completes payment at the selected gateway
    ↓

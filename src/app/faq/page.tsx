@@ -12,7 +12,7 @@ import { createPageMetadata } from '@/lib/seo';
 export const metadata: Metadata = createPageMetadata({
   title: 'Resume Builder FAQ — Frankie Resume AI',
   description:
-    'Find answers about anonymous sessions, ATS resume formatting, AI generation limits, and one-time USD or ZAR PDF export pricing.',
+    'Find answers about anonymous sessions, ATS resume formatting, AI generation limits, and one-time USD PDF export pricing.',
   path: '/faq',
 });
 
@@ -35,7 +35,7 @@ const faqItems = [
     },
     {
     question: "How much does PDF export cost?",
-    answer: "The recommended launch price is USD $4.99 internationally or ZAR R99 in South Africa, charged once per PDF export."
+    answer: "The launch price is USD $4.99, charged once per PDF export."
     },
     {
       question: "Can I customize the generated resume?",

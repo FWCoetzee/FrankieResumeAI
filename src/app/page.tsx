@@ -31,12 +31,6 @@ export default function Home() {
         price: '4.99',
         priceCurrency: 'USD',
       },
-      {
-        '@type': 'Offer',
-        name: 'South Africa One-Time PDF Export',
-        price: '99.00',
-        priceCurrency: 'ZAR',
-      },
     ],
   };
 
